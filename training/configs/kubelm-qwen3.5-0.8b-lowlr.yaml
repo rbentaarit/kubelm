@@ -1,0 +1,126 @@
+# kubelm-qwen3.5-0.8b — ultra-edge tier, LOW-LR recipe (1 epoch @ lr 1e-4)
+#
+# Phase 7 improvement-loop candidate. The epoch axis is exhausted:
+#   1.0 ep @ 2e-4  loss 0.20   rubric 24  fabs 14  complete 31  (KEEPER, shipped v1)
+#   1.5 ep @ 2e-4  loss 0.05   rubric 24  fabs  9  complete 25  (gate FAILED)
+#   2.0 ep @ 2e-4  loss 0.016  rubric 19  fabs  3  complete 24  (overfit)
+# More epochs trade completion/rubric for grounding monotonically — no
+# sweet spot in between (2026-06-01 probe). The remaining lever is a
+# LOWER LR AT 1 EPOCH: same single pass over the corpus, gentler steps,
+# aiming to keep the keeper's rubric/completion while cutting fabs.
+#
+# RELEASE GATE (unchanged, strict): beat the 1ep keeper on BOTH
+# rubric (>24) AND fabs (<14), and hold completion. Otherwise record
+# the negative result; do not ship.
+#
+# PRIOR ART: a 1ep lr-1e-4 sweep on the Qwen2.5-1.5B v0.1 cycle was
+# negative — different base (dense 1.5B), different corpus vintage.
+# Treat that as non-binding here, but it tempers expectations.
+#
+# Loaded by training/sft.py. Identical to kubelm-qwen3.5-0.8b.yaml
+# except the `training:` block (epochs 1.5 -> 1, lr 2e-4 -> 1e-4).
+# All architecture notes and box checks from that file still apply:
+#
+# ARCHITECTURE NOTE (verified against live config.json 2026-05-28):
+# Qwen/Qwen3.5-0.8B is `Qwen3_5ForConditionalGeneration` / model_type
+# `qwen3_5` — the SAME architecture class as the v0.3 2B, just smaller
+# (24 layers, hybrid: 18 linear_attention / 6 full_attention; NOT MoE;
+# tie_word_embeddings). The entire v0.3 path is proven on this arch:
+# FastLanguageModel load, restore_base_chat_template render fix, dictify,
+# None-strip, ChatML masking, GGUF export, llama-server serving.
+#
+# === TIER-1 BOX CHECKS (verify on the GPU box BEFORE the full paid run;
+#     silent-corruption risks --dry-run cannot catch) ===
+#   1. FastLanguageModel.from_pretrained loads Qwen3.5-0.8B (it is a VLM;
+#      confirm the text backbone loads and the vision tower isn't pulled,
+#      same as the 2B). If it rejects, use Unsloth's FastModel text path.
+#   2. Decoded sample after restore_base_chat_template has NO
+#      <parameter=X>None</parameter> lines (the Qwen3.5 render bug; the
+#      regex-strip in sft.py is the backstop).
+#   3. train_on_responses_only masking ratio ~90-99% (ChatML markers are
+#      identical to the 2B, so this should pass unchanged).
+#
+# === TIER-2 (won't-start / cost) ===
+#   - The flash-linear-attention fast path is a DEAD END on
+#     Unsloth+Triton-3.4 (broken binary on Ada sm_89; gated-chunk Triton
+#     crash on Hopper sm_90 — see kubelm-0.8b-finetune-2026-05-29.json
+#     infra_notes). Pure torch fallback is the only reliable path; only
+#     H100-class FLOPS are tractable (~90s/step vs A40 347).
+#   - Fine-tune the post-trained `Qwen/Qwen3.5-0.8B` (what the bake-off
+#     benchmarked), NOT `Qwen/Qwen3.5-0.8B-Base` (pretrain only).
+
+base_model: Qwen/Qwen3.5-0.8B
+base_model_revision: main   # bump to a commit SHA before publication
+
+chat_template: qwen3.5      # informational; sft.py uses the tokenizer's bundled template
+# Same Qwen3.5 render bug as the 2B (per-parameter template enumerates
+# unused tool params as literal `None`). Keep the fix on. See sft.py.
+restore_base_chat_template: true
+max_seq_length: 16384       # matches v0.3; the trained model concludes
+                            # early so trajectories fit.
+
+# Dataset — IDENTICAL to v0.3 and every prior 0.8B run (v0.2 corpus,
+# corrected prompt baked in, 561 records after filter, all 33 scenarios
+# covered). Holding the data constant keeps the LR delta attributable.
+dataset:
+  format: jsonl
+  sources:
+    - data/seed/v02/gpt-5.4-2026-05-20.jsonl
+    - data/seed/varied/v02/gpt-5.4-2026-05-20-varied.jsonl
+    - data/seed/v02/qwen2.5-7b-2026-05-20.jsonl
+    - data/seed/varied/v02/qwen2.5-7b-2026-05-20-varied.jsonl
+    - data/seed/v02/pod-insufficient-cpu-corrective-2026-05-22.jsonl
+    - data/seed/varied/v02/pod-insufficient-cpu-corrective-2026-05-22-varied.jsonl
+  filter:
+    quality.conclusion_rubric_passed: true
+    quality.schema_passed: true
+    quality.termination_label: complete
+    quality.grounding_v2_has_fabrication: false
+  shuffle_seed: 0xb1ab
+
+# LoRA / QLoRA — recipe held constant from v0.3 / the 0.8B keeper.
+# target_modules match only the 6 full_attention layers' q/k/v/o_proj
+# plus every layer's FFN; the 18 linear_attention layers' projections
+# are NOT adapted — same as the proven v0.3 setup.
+lora:
+  r: 32
+  alpha: 64
+  dropout: 0.0
+  target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
+  bias: none
+  task_type: CAUSAL_LM
+
+quantization:
+  load_in_4bit: true
+  bnb_4bit_compute_dtype: bfloat16
+  bnb_4bit_quant_type: nf4
+  bnb_4bit_use_double_quant: true
+
+training:
+  # THE ONLY EXPERIMENTAL CHANGE vs the 1ep keeper: lr 2e-4 -> 1e-4.
+  # One pass over the corpus at half the step size. Expected loss bottom
+  # somewhere between the keeper's 0.20 (1ep @ 2e-4) and the 1.5ep run's
+  # 0.05 — if it lands near 0.20 with no fabs improvement, the LR axis
+  # is exhausted too and the next lever is DATA (Phase 7 loop step 3).
+  num_train_epochs: 1
+  per_device_train_batch_size: 8
+  gradient_accumulation_steps: 2
+  learning_rate: 1.0e-4
+  lr_scheduler_type: cosine
+  warmup_ratio: 0.03
+  weight_decay: 0.0
+  optim: paged_adamw_8bit
+  bf16: true
+  fp16: false
+  max_grad_norm: 1.0
+  logging_steps: 5
+  save_strategy: epoch
+  save_total_limit: 3
+  seed: 42
+
+output:
+  adapter_dir: adapter
+  merged_dir: merged
+  log_path: training_log.jsonl
+
+report_to: []
