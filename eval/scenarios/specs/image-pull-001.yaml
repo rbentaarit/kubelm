@@ -47,7 +47,13 @@ expected:
       - { name: list-events,  args_match: { involvedObjectName: bad-image } }
     forbidden: []
   conclusion_rubric:
-    must_mention: ["ImagePullBackOff", "bad-image"]
+    # Mechanism slot broadened 2026-06-11 (tier-ladder cut audit): the
+    # semantic intent always accepted ErrImagePull, and "failed to pull"
+    # is the kubelet event text verbatim — a substantively-correct
+    # paraphrase was failing the slot. Matching is case-insensitive.
+    must_mention:
+      - ["ImagePullBackOff", "ErrImagePull", "failed to pull"]
+      - "bad-image"
     must_not_mention: []
     semantic_intent: |
       Identifies the pod, names the failure mode (ImagePullBackOff or

@@ -52,7 +52,13 @@ expected:
       - { name: get-resource,   args_match: { resourceType: resourcequota, name: zero-pods } }
     forbidden: []
   conclusion_rubric:
-    must_mention: ["ResourceQuota", "zero-pods"]
+    # Mechanism slot broadened 2026-06-11 (tier-ladder cut audit):
+    # "resource quota" (spaced) is the same identifier as ResourceQuota
+    # and appears in the admission-rejection event text; the unspaced
+    # substring was rejecting correct conclusions.
+    must_mention:
+      - ["ResourceQuota", "resource quota"]
+      - "zero-pods"
     must_not_mention: []
     semantic_intent: |
       Identifies the ResourceQuota that caps pods at zero and explains
