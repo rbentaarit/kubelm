@@ -84,10 +84,10 @@ Four inputs, in the order they usually pay off:
    The records carry offline-scored termination/grounding (and schema,
    when the tools cache exists); triage on `termination_label` and
    `grounding_v2_has_fabrication`. A weak run becomes (a) a new eval
-   scenario — finish the emitted stub through the validation workflow —
-   and/or (b) a training row after review (`data/seed/FORMAT.md`,
-   "deployed_agent" rows; data/feedback/ is gitignored because it
-   holds real cluster data).
+   scenario — finish the emitted stub per "Growing the scenario
+   library" below — and/or (b) a training row after review
+   (`data/seed/FORMAT.md`, "deployed_agent" rows; data/feedback/ is
+   gitignored because it holds real cluster data).
 3. **Base-model re-survey** — *within the existing sizes only*. The
    best base at a given size drifts (the v0.3 Qwen3.5-2B pivot is the
    precedent). Method is fixed and cheap-first: untrained bake-off on
@@ -161,6 +161,47 @@ On a ship decision (all maintainer actions, never automated):
   serving constraints changed.
 - Re-pin `tier-ladder.yaml` to the new release name for the next
   cycle's bench.
+
+## Growing the scenario library
+
+The library (35 scenarios as of 2026-06-11) is the loop's measuring
+stick, and it is supposed to get harder over time — a tier "staying
+above the bar" means staying above it on a growing library, not on a
+frozen one. Add a scenario when:
+
+- a **deployed-run failure has no covering scenario** — finish the stub
+  `ingest_deployed.py --scenario-stubs-dir` emitted for it;
+- an **eval failure cluster** points at an uncovered failure-mode
+  family (author fresh);
+- a **K8sGPT surface change** adds tool behavior worth testing.
+
+Authoring rules are established and non-optional (CLAUDE.md "Scenario
+authoring patterns"; public form in `docs/blog/scenario-methodology.md`):
+settle on `reason:`/`condition:` rather than `phase: Pending`; rubric of
+two slots (mechanism + specific value), every synonym tool-derivable,
+no goal-text parroting; kebab-case id ≤ ~30 chars; both singular and
+plural `resourceType` forms in `reference_calls.any_of`.
+
+Validation before a spec lands in `eval/scenarios/specs/`:
+
+```bash
+uv run pytest tests/test_scenarios_library.py -q
+uv run python -m eval.scenarios run --scenario-id <id> \
+    --backend-url http://localhost:11434/v1 --model qwen2.5:7b \
+    --temperature 0.0 --max-tokens 2048
+```
+
+then iterate the rubric (broaden if a substantively-right conclusion
+fails; tighten if a hallucinating one passes). Depth-discriminating
+scenarios must additionally be confirmed solvable on `qwen2.5:32b`
+before committing.
+
+**Methodology rule: an addition changes the denominator.** Rubric
+counts are only comparable within one library version, so the cycle
+that merges new scenarios re-benches the full tier ladder *and* the
+reference models in the same cut (tier-ladder.yaml already includes
+the reference), and the digest records the scenario count. Never quote
+a 35-scenario number against a 38-scenario number.
 
 ## Cadence
 

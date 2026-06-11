@@ -718,6 +718,15 @@ against the same large-model baseline.
       each cycle (the gap to 7B+ is the tracked metric). Standing
       models-file: `eval/scenarios/benchmarks/tier-ladder.yaml`; first
       cycle's run still pending.
+- [ ] Scenario library grown when a cycle surfaces a coverage gap: new
+      specs authored from deployment-feedback stubs
+      (`ingest_deployed.py --scenario-stubs-dir`) or eval-surfaced
+      failure families, through the standard validation workflow
+      (35 scenarios as of 2026-06-11). Methodology rule: an addition
+      changes the denominator, so the full ladder AND the reference
+      models are re-benched in the same cut — rubric counts are never
+      compared across library versions. See "Growing the scenario
+      library" in `docs/improvement-loop.md`.
 - [ ] 0.8B ultra-edge pulled toward the 7B bar (current gap: rubric 24
       vs 28). Next lever prepped: lr 1e-4 @ 1 epoch
       (`training/configs/kubelm-qwen3.5-0.8b-lowlr.yaml`, dry-run clean;
