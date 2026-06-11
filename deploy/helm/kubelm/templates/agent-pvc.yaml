@@ -1,0 +1,17 @@
+{{- if and .Values.agent.enabled .Values.agent.trajectories.enabled .Values.agent.trajectories.persistence.enabled }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "kubelm.fullname" . }}-agent-trajectories
+  labels:
+    {{- include "kubelm.labels" . | nindent 4 }}
+spec:
+  accessModes:
+    - ReadWriteOnce
+  {{- with .Values.agent.trajectories.persistence.storageClass }}
+  storageClassName: {{ . }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.agent.trajectories.persistence.size }}
+{{- end }}

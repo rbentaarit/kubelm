@@ -36,6 +36,10 @@ spec:
               value: {{ .Values.agent.maxSteps | quote }}
             - name: REQUEST_TIMEOUT
               value: {{ .Values.agent.requestTimeout | quote }}
+            {{- if .Values.agent.trajectories.enabled }}
+            - name: KUBELM_TRAJECTORY_DIR
+              value: {{ .Values.agent.trajectories.dir | quote }}
+            {{- end }}
           readinessProbe:
             httpGet:
               path: /health
@@ -43,6 +47,24 @@ spec:
             periodSeconds: 10
           resources:
             {{- toYaml .Values.agent.resources | nindent 12 }}
+          {{- if .Values.agent.trajectories.enabled }}
+          volumeMounts:
+            - name: trajectories
+              mountPath: {{ .Values.agent.trajectories.dir }}
+          {{- end }}
+      {{- if .Values.agent.trajectories.enabled }}
+      volumes:
+        - name: trajectories
+          {{- if .Values.agent.trajectories.persistence.enabled }}
+          persistentVolumeClaim:
+            claimName: {{ include "kubelm.fullname" . }}-agent-trajectories
+          {{- else }}
+          emptyDir:
+            {{- with .Values.agent.trajectories.emptyDir.sizeLimit }}
+            sizeLimit: {{ . }}
+            {{- end }}
+          {{- end }}
+      {{- end }}
 ---
 apiVersion: v1
 kind: Service

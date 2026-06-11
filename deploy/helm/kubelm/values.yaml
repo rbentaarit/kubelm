@@ -130,3 +130,17 @@ agent:
   resources:
     requests: {cpu: "100m", memory: 128Mi}
     limits: {cpu: "500m", memory: 256Mi}
+  # Phase 7 deployment-feedback intake: persist one trajectory JSONL per
+  # /investigate request (sets KUBELM_TRAJECTORY_DIR; needs agent image
+  # >= 0.2.0). Harvest with `kubectl cp <agent-pod>:/trajectories ...`
+  # then convert via data/seed/ingest_deployed.py. emptyDir by default
+  # (lost on pod restart); set persistence.enabled for a PVC.
+  trajectories:
+    enabled: false
+    dir: /trajectories
+    persistence:
+      enabled: false
+      storageClass: ""
+      size: 1Gi
+    emptyDir:
+      sizeLimit: 1Gi

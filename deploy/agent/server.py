@@ -10,33 +10,40 @@ eval harness runs.
 
   POST /investigate  {"goal": str, "max_steps": int?}
        -> {"conclusion": str, "termination": str, "steps": int,
-           "tool_calls": [{"name", "arguments"}]}
+           "tool_calls": [{"name", "arguments"}], "run_id": str}
   GET  /health -> {"status": "ok"}
 
 Config via env:
-  KUBELM_BACKEND_URL   kubelm OpenAI endpoint  (default http://kubelm:8080/v1)
-  KUBELM_MODEL         served model name       (default kubelm-edge)
-  K8SGPT_MCP_URL       K8sGPT MCP endpoint      (default http://kubelm-k8sgpt:8089/mcp)
+  KUBELM_BACKEND_URL     kubelm OpenAI endpoint  (default http://kubelm:8080/v1)
+  KUBELM_MODEL           served model name       (default kubelm-edge)
+  K8SGPT_MCP_URL         K8sGPT MCP endpoint      (default http://kubelm-k8sgpt:8089/mcp)
+  KUBELM_TRAJECTORY_DIR  if set, persist one trajectory JSONL per request
+                         as <dir>/<run_id>.jsonl for the Phase 7
+                         deployment-feedback intake (data/seed/
+                         ingest_deployed.py); unset = discard (default)
   MAX_STEPS, REQUEST_TIMEOUT, PORT
 """
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import tempfile
+import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 
 from eval.client.mcp import MCPClient
-from eval.runner.loop import run_trajectory
+from eval.runner.loop import DEFAULT_SYSTEM_PROMPT, run_trajectory
 from eval.runner.openai_backend import OpenAICompatBackend
 from eval.trajectory import TrajectoryRecorder
 
 KUBELM_BACKEND_URL = os.environ.get("KUBELM_BACKEND_URL", "http://kubelm:8080/v1")
 KUBELM_MODEL = os.environ.get("KUBELM_MODEL", "kubelm-edge")
 K8SGPT_MCP_URL = os.environ.get("K8SGPT_MCP_URL", "http://kubelm-k8sgpt:8089/mcp")
+KUBELM_TRAJECTORY_DIR = os.environ.get("KUBELM_TRAJECTORY_DIR", "")
 DEFAULT_MAX_STEPS = int(os.environ.get("MAX_STEPS", "16"))
 REQUEST_TIMEOUT = float(os.environ.get("REQUEST_TIMEOUT", "600"))
 
@@ -48,9 +55,29 @@ def investigate(goal: str, max_steps: int) -> dict[str, Any]:
     backend = OpenAICompatBackend(
         base_url=KUBELM_BACKEND_URL, model=KUBELM_MODEL, timeout=REQUEST_TIMEOUT
     )
-    with tempfile.TemporaryDirectory() as td:
-        traj = Path(td) / "trajectory.jsonl"
-        with TrajectoryRecorder(path=traj, goal=goal, model=KUBELM_MODEL) as rec:
+    run_id = str(uuid.uuid4())
+    # KUBELM_TRAJECTORY_DIR persists the trajectory for the Phase 7
+    # deployment-feedback intake; unset keeps the discard-after-response
+    # behavior. The per-request run_id filename is what makes concurrent
+    # requests safe (the recorder truncates on open).
+    dir_ctx = (
+        contextlib.nullcontext(KUBELM_TRAJECTORY_DIR)
+        if KUBELM_TRAJECTORY_DIR
+        else tempfile.TemporaryDirectory()
+    )
+    with dir_ctx as td:
+        traj = Path(td) / f"{run_id}.jsonl"
+        with TrajectoryRecorder(
+            path=traj,
+            run_id=run_id,
+            goal=goal,
+            model=KUBELM_MODEL,
+            extra_meta={
+                "system_prompt": DEFAULT_SYSTEM_PROMPT,
+                "backend": {"base_url": KUBELM_BACKEND_URL, "model": KUBELM_MODEL},
+                "max_steps": max_steps,
+            },
+        ) as rec:
             run_trajectory(
                 goal=goal,
                 backend=backend,
@@ -78,6 +105,7 @@ def investigate(goal: str, max_steps: int) -> dict[str, Any]:
         "termination": end.get("status", "unknown"),
         "steps": end.get("steps"),
         "tool_calls": tool_calls,
+        "run_id": run_id,
     }
 
 
