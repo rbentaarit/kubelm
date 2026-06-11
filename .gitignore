@@ -339,3 +339,12 @@ TODO.local.md
 NOTES.local.md
 
 CLAUDE.md
+
+# ----------------------------------------------------------------------------
+# Phase 7 deployment-feedback intake
+# ----------------------------------------------------------------------------
+# Harvested deployed-agent trajectories and their ingested records contain
+# REAL cluster data (resource names, namespaces, event text). They stay
+# local until the REVIEW.md pass promotes individual rows into a tracked
+# data/seed corpus.
+data/feedback/

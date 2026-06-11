@@ -15,6 +15,7 @@ data/seed/
 ├── README.md                 this file
 │
 ├── convert.py                eval results → training trajectory JSONL
+├── ingest_deployed.py        deployed-agent trajectories → records + scenario stubs (Phase 7)
 ├── vary.py                   generalization variation pipeline (namespace + resource renames)
 ├── synthesize_negatives.py   negative examples (error → recovery)
 ├── review.py                 auto-review pass; stamps review_status
@@ -89,6 +90,25 @@ data/seed/v0/
 
    After this lands, re-run step 2 so the `tools` field is
    populated in the records.
+
+### Deployment-feedback intake (Phase 7)
+
+Trajectories from a *deployed* kubelm-agent (Phase 6 chart with
+`agent.trajectories.enabled: true`) enter through a separate door,
+because they have no scenario and contain real cluster data:
+
+```bash
+kubectl cp <ns>/<agent-pod>:/trajectories ./harvested/
+uv run python -m data.seed.ingest_deployed \
+    --trajectories harvested/ \
+    --out data/feedback/<date>-deployed.jsonl \
+    --scenario-stubs-dir data/feedback/stubs/
+```
+
+`data/feedback/` is gitignored. Rows only become training data after a
+scenario is authored for their goal (start from the emitted stub) and
+the REVIEW.md pass — including a sensitive-identifier check — promotes
+them into a tracked corpus. See `docs/improvement-loop.md`.
 
 ## Uploading to Hugging Face
 

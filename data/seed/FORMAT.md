@@ -47,8 +47,8 @@ Hugging Face per the ROADMAP Phase 4 deliverable.
 | `trajectory_id` | string (uuid4) | yes | Stable across re-conversions. |
 | `k8sgpt_version` | string | yes | Pins the tool surface. Must match the `eval/trajectory.py` `K8SGPT_VERSION` at the time the source eval was run. |
 | `mcp_protocol_version` | string | yes | Same. |
-| `scenario_id` | string | yes | The Phase 2 scenario id this trajectory investigates. |
-| `scenario_source_path` | string | yes | Repo path to the scenario YAML at trajectory time. Helps reviewers trace back. |
+| `scenario_id` | string or null | yes | The Phase 2 scenario id this trajectory investigates. Null when `provenance.source == "deployed_agent"` — a deployed run has no scenario (authoring one from the run is the Phase 7 feedback path). |
+| `scenario_source_path` | string or null | yes | Repo path to the scenario YAML at trajectory time. Helps reviewers trace back. Null for `deployed_agent` rows. |
 | `provenance` | object | yes | See below. |
 | `system_prompt` | string | yes | Exact system prompt used to generate the trajectory. Required because tool-use behavior depends on it. |
 | `goal` | string | yes | The user-level question, from the scenario YAML. |
@@ -73,8 +73,8 @@ Hugging Face per the ROADMAP Phase 4 deliverable.
 
 | field | values | notes |
 |---|---|---|
-| `source` | `eval_bench`, `handwritten`, `negative_synthetic` | How this trajectory came to be. |
-| `source_run_id` | uuid or null | If `source == "eval_bench"`, the eval run this was extracted from. |
+| `source` | `eval_bench`, `handwritten`, `negative_synthetic`, `deployed_agent` | How this trajectory came to be. `deployed_agent` rows come from Phase 6 kubelm-agent investigations via `ingest_deployed.py` (Phase 7 deployment-feedback intake). |
+| `source_run_id` | uuid or null | If `source == "eval_bench"`, the eval run this was extracted from; if `deployed_agent`, the agent's per-request run id. |
 | `source_bench_id` | uuid or null | If part of a bench summary, the bench id (cross-link to `eval/results/benchmarks/<id>/summary.json`). |
 | `generator_model` | string | The model that actually produced the trajectory. For handwritten examples, set to `"human"`. |
 | `generator_backend` | string | API base URL or `"local-author"`. |
@@ -152,6 +152,19 @@ A trajectory is **eligible as a positive seed** when:
 Negative seeds (Phase 4 plan item #3) will use the same schema but
 with `provenance.source == "negative_synthetic"` and a free-form
 `note` describing what was wrong.
+
+Deployment-feedback rows (`provenance.source == "deployed_agent"`,
+Phase 7) use the same schema with the scenario-dependent fields null:
+`scenario_id`, `scenario_source_path`, `reference_calls_passed`, and
+`conclusion_rubric_passed` are all null, and the schema fields are null
+when the tools cache for the row's K8sGPT version is missing. Such a
+row can never satisfy the positive-seed gate above by itself — it
+becomes trainable only after an eval scenario is authored for its goal
+(start from the `ingest_deployed.py --scenario-stubs-dir` draft) and
+the trajectory is re-graded against it, or it is hand-promoted as a
+`handwritten` correction. Deployed trajectories also contain real
+cluster data; the REVIEW.md pass for this source must additionally
+check for sensitive identifiers before anything is committed.
 
 ---
 
