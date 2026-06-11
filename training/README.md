@@ -234,9 +234,11 @@ The release upload is a maintainer action; not scripted.
 - Model card on Hugging Face
 - Blog post on the fine-tune
 
-After kubelm-edge ships, ROADMAP Phase 7 expands to `kubelm-standard`
-(3B) and `kubelm-pro` (7B) — same dataset, same recipe, different
-base models. Homogeneity keeps maintenance manageable.
+ROADMAP Phase 7 is a continuous improvement loop over the existing
+CPU-only tiers (0.8B / 1.5B / 2B) — no bigger tiers (`standard` and
+`pro` were dropped 2026-06-11; see PROJECT.md decisions log). Same
+dataset and recipe across tiers by default; homogeneity keeps
+maintenance manageable.
 
 ## Why Unsloth specifically
 
