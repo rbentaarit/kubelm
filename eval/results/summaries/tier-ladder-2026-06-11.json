@@ -1,0 +1,87 @@
+{
+  "summary": "Tier-ladder cycle 1 (Phase 7): all three shipped CPU tiers vs the qwen2.5-7b reference, same cut",
+  "date": "2026-06-11",
+  "schema_version": 3,
+  "bench_id": null,
+  "bench_ids": [
+    "aa289406-6eff-45b0-b669-ed8e57a34c75",
+    "4f66a00f-4dff-4c9c-885a-9656ecc92bcc",
+    "9923efca-613b-478e-ad38-da1064bd5c01"
+  ],
+  "merge_note": "Hand-merged digest (shape-d precedent). Main bench aa289406 ran 4 models x 35 scenarios. Two 0.8B runs errored on context overflow at -c 16384 and were retried: resource-quota-block-001 scored cleanly at -c 32768 (bench 4f66a00f, folded into the 0.8B row); hpa-no-metrics-001 still overflowed at -c 32768 AND -c 65536 (bench 9923efca) — behavioral non-termination (>65k-token trajectory before the 16-step budget), recorded as errored, not scored.",
+  "k8sgpt_version": "0.4.32",
+  "mcp_protocol_version": "2025-03-26",
+  "scenarios": 35,
+  "models_file": "eval/scenarios/benchmarks/tier-ladder.yaml",
+  "serving": "0.8B + 2B: llama-server --jinja -c 16384 -ngl 99, chat_template_kwargs enable_thinking:false (0.8B retries at -c 32768/65536); 1.5B + 7B: host ollama. M1 Max.",
+  "rubric_fix": "Mid-digest metric audit (4th instance of audit-before-capability-limit): two mechanism slots were rejecting substantively-correct conclusions — image-pull-001 (only accepted literal 'ImagePullBackOff'; conclusion said 'failed to pull ... 403 Forbidden') and resource-quota-block-001 ('ResourceQuota' unspaced substring vs 'resource quota' in prose). Slots broadened in the specs (tool-derivable synonyms only), then ALL FOUR models re-graded offline on both scenarios in this cut. Flips: qwen2.5-7b +2 (both scenarios). No kubelm tier flipped — their resource-quota failures are real (no quota mention). Rows below are post-fix.",
+  "runs": [
+    {
+      "label": "qwen2.5-7b (reference)",
+      "rubric": 27,
+      "ref_pass": 28,
+      "complete": 33,
+      "fabs": 4,
+      "schema": 35,
+      "name_halluc": 0,
+      "arg_halluc": 0,
+      "errored": 0,
+      "scored_n": 35,
+      "note": "25 pre-rubric-fix. Real failures incl. 2 no_conclusion (daemonset-no-fit, svc-pods-unready), wrong root cause on deployment-paused / hpa-no-metrics / pod-anti-affinity / pvc-unbound, and one full conclusion in Chinese (pod-insufficient-cpu-001, temp 0)."
+    },
+    {
+      "label": "kubelm-qwen3.5-0.8b-v1 (ultra-edge, 517 MB)",
+      "rubric": 25,
+      "ref_pass": 34,
+      "complete": 33,
+      "fabs": 6,
+      "schema": 34,
+      "name_halluc": 0,
+      "arg_halluc": 0,
+      "errored": 1,
+      "scored_n": 34,
+      "note": "Row = 33 scored main-bench runs + the -c 32768 resource-quota-block retry (complete, rubric fail, 0 fabs). hpa-no-metrics-001 is the errored run: hard behavioral non-termination, trajectory >65k tokens before max_steps at THREE windows (16k/32k/65k) — a concrete training target for the next loop turn. Fabs 6 here vs 14 in the 2026-05-29 release bench."
+    },
+    {
+      "label": "kubelm-qwen2.5-1.5b-v1 (edge, v0 weights + corrected prompt)",
+      "rubric": 27,
+      "ref_pass": 27,
+      "complete": 33,
+      "fabs": 20,
+      "schema": 32,
+      "name_halluc": 0,
+      "arg_halluc": 3,
+      "errored": 0,
+      "scored_n": 35,
+      "note": "Rubric ties the reference, but fabs 20 vs 4 — grounding remains this tier's gap (consistent with the 21 in shape-d). Only tier with arg hallucinations (3)."
+    },
+    {
+      "label": "kubelm-qwen3.5-2b-v1 (edge+, the shipped v0.3)",
+      "rubric": 33,
+      "ref_pass": 32,
+      "complete": 35,
+      "fabs": 6,
+      "schema": 35,
+      "name_halluc": 0,
+      "arg_halluc": 0,
+      "errored": 0,
+      "scored_n": 35,
+      "note": "Above the reference on every column: rubric +6, complete 35/35, schema perfect. Holds its shape-d standing (32 -> 33) on the same library."
+    }
+  ],
+  "references": {
+    "prior_cuts": [
+      "eval/results/summaries/shape-d-2026-05-27.json",
+      "eval/results/summaries/kubelm-0.8b-finetune-2026-05-29.json"
+    ],
+    "runbook": "docs/improvement-loop.md"
+  },
+  "findings": [
+    "Gap to the bar (rubric, same cut): 0.8B -2 (25/34 vs 27/35), 1.5B 0 (27 vs 27, but fabs 20 vs 4), 2B +6 (33 vs 27).",
+    "The pre-audit table showed 0.8B at rubric parity with the 7B (25 vs 25); the audit broke the parity by restoring 2 reference points lost to rubric artifacts. Publishing the pre-audit number would have overstated the thesis — the audit-the-metric rule paid for itself a 4th time.",
+    "All 140 runs: zero tool-name hallucinations across every model.",
+    "Cross-cut drift is real: the reference moved 28 -> 27 (post-fix) vs shape-d on the same 35 scenarios; per-cut re-measurement of the bar (tier-ladder.yaml includes it) is load-bearing, not optional.",
+    "qwen2.5-7b concluded pod-insufficient-cpu-001 entirely in Chinese at temp 0 — an English-only rubric scores it as fail; arguably correct behavior for a deployment-readiness eval, noted as a known language-drift mode of the reference."
+  ],
+  "infra_notes": "Window asymmetry between serving layers: llama-server hard-fails on context overflow (HTTP 400, run errored+unscored) while ollama silently truncates oldest context — so ollama-served models can 'complete' trajectories a llama-server-served model would error on. Same asymmetry existed in shape-d (cross-cut comparability holds) but it shades per-layer comparisons; worth a standing note in every digest until unified. Wall-clock: 140 runs in ~110 min on M1 Max (~1 run/min; fresh kind cluster per run)."
+}

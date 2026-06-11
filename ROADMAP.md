@@ -714,10 +714,16 @@ against the same large-model baseline.
       scenario-spec stubs for the human authoring workflow.
       `data/feedback/` is gitignored — deployed trajectories hold real
       cluster data and only enter a tracked corpus through review.
-- [ ] Every existing tier re-benchmarked against the large-model baseline
-      each cycle (the gap to 7B+ is the tracked metric). Standing
-      models-file: `eval/scenarios/benchmarks/tier-ladder.yaml`; first
-      cycle's run still pending.
+- [x] Every existing tier re-benchmarked against the large-model baseline
+      each cycle (the gap to 7B+ is the tracked metric; recurring —
+      cycle 1 done 2026-06-11). Standing models-file:
+      `eval/scenarios/benchmarks/tier-ladder.yaml`; digest
+      `eval/results/summaries/tier-ladder-2026-06-11.json`. Cycle-1
+      gaps (rubric, same cut, post-rubric-audit): 0.8B −2 (25 vs 27),
+      1.5B 0 (27 vs 27, fabs 20 vs 4), 2B +6 (33 vs 27). The 0.8B's
+      one errored run is a hard non-termination on hpa-no-metrics-001
+      (>65k-token trajectory at three context windows) — a named
+      training target for the next turn.
 - [ ] Scenario library grown when a cycle surfaces a coverage gap: new
       specs authored from deployment-feedback stubs
       (`ingest_deployed.py --scenario-stubs-dir`) or eval-surfaced
