@@ -130,8 +130,8 @@ post.
 - Llama 3.3 70B via Ollama (large local — what serious K8sGPT users
   actually run today)
 - Qwen 2.5 32B via Ollama (alternative large local)
-- Llama 3.2 3B via Ollama (small local — what `kubelm-standard` will
-  compete against when that tier ships in Phase 7)
+- Llama 3.2 3B via Ollama (small local — a generic small model in the
+  class kubelm's small tiers must beat)
 - Qwen 2.5 3B (alternative small local)
 - Phi-3.5 mini (alternative small local)
 - Qwen 2.5 1.5B (smallest local baseline — the base for the shipped
@@ -435,8 +435,8 @@ metrics, don't release. Iterate the data.
       via host Ollama, produced a correct diagnosis of a
       `CreateContainerConfigError` pod (`Result` CR captured in
       session 2026-05-14). Validates the Phase 6 deployment story.
-- [ ] Hyperparameter sweep (5–10 runs) — deferred to v0.1 or
-      kubelm-standard
+- [ ] Hyperparameter sweep (5–10 runs) — deferred to a later
+      improvement-loop cycle (Phase 7)
 - [ ] Blog post on the fine-tuning process and results
 
 ### Post-v0 iteration log (v0.1 / v0.2 / v0.3)
@@ -523,7 +523,6 @@ bracket**, not against the tier above.
 | ultra-edge | `kubelm-qwen3.5-0.8b-v1` | 517 MB | **~0.9 GB** | 24/35 | ~16–32 s | llama-server |
 | edge | `kubelm-qwen2.5-1.5b-v1` | 940 MB | ~1.1 GB (est) | 29/35³ | ~20–40 s (est) | ollama or llama-server |
 | edge+ | `kubelm-qwen3.5-2b-v1` | 1.2 GB | **~1.6 GB** | 32/35 | ~29–55 s | llama-server |
-| standard | ~3B (planned) | — | — | — | — | — |
 
 ¹ True serving footprint (`--no-mmap` RSS) at `-c 16384` on real x86
 Linux — measured for 0.8B/2B, interpolated for 1.5B. The hybrid
@@ -592,7 +591,6 @@ presets):
 - ultra-edge: Qwen3.5-0.8B, ~2–3 GB RAM — smallest/most constrained local
 - edge: Qwen2.5-1.5B (v0), ~4 GB — constrained local / ollama-friendly
 - edge+: Qwen3.5-2B (v0.3), ~8 GB — laptop / local dev (chart default)
-- standard: ~3B (planned) — dev workstation
 
 **Test:** deploy to kind + a real managed K8s cluster (EKS / GKE / AKS).
 Verify K8sGPT correctly routes to kubelm and the integration produces
@@ -620,40 +618,99 @@ sensible end-to-end behavior on the eval scenarios.
 
 ---
 
-## Phase 7: Model Ladder Expansion
+## Phase 7: Continuous Model Improvement Loop
 
-**Goal:** release `kubelm-standard` (3B) and `kubelm-pro` (7–8B)
-variants, completing the ladder after `kubelm-edge` (1.5B) shipped
-in Phase 5.
+**Goal:** make the small CPU-only models **we have already shipped**
+(0.8B / 1.5B / 2B) as capable as the much larger models they're
+benchmarked against — local 7B+ and frontier cloud — by fine-tuning,
+**not** by adding parameters. This phase deliberately does **not** build
+bigger tiers: `kubelm-standard` (3B) and `kubelm-pro` (7–8B) are dropped
+(decided 2026-06-11). Instead it turns the by-hand iteration the project
+already ran (v0.1 → v0.2 → v0.3, the 0.8B sweet-spot probe) into a
+standing, eval-gated **improvement loop** that keeps pushing each existing
+small tier up the reliability curve.
 
-**Deliverable:** Two additional Hugging Face model releases, evaluation
-results across the full three-tier ladder.
+The bar to beat is fixed and external — the larger reference models in the
+Phase 3 baseline. `kubelm-qwen3.5-2b-v1` already clears it (rubric 32 vs
+qwen2.5-7b's 28); the loop's job is to (a) keep it there as the scenario
+library gets harder, and (b) pull the smaller tiers up toward the same
+standard (0.8B is rubric 24, 1.5B is 29). **The highest-value win is the
+*smallest* model matching a 7B** — that is the project thesis at its
+sharpest.
+
+This is a **human-in-the-loop, static-release** cadence — never online or
+continuous fine-tuning (PROJECT.md non-goal, line 288). Every turn is an
+explicit, version-pinned release decision gated on measured eval results.
+
+**Deliverable:** a repeatable runbook for the loop, plus the *improved
+re-releases* of the existing tiers it produces over time, each republished
+against the same large-model baseline.
+
+**The loop (each turn):**
+
+1. **Bench** the current family against the full scenario library *and*
+   the larger reference models — eval-first (PROJECT.md commitment 1). The
+   gap to the large models is the number the loop is trying to close.
+2. **Surface failures** from any of four inputs:
+   - **Eval-surfaced weaknesses** — failing or newly added scenarios that
+     expose a gap (the v0.1 → v0.3 discovery engine).
+   - **Deployment feedback** — real K8sGPT-MCP trajectories from deployed
+     kubelm (Phase 6 is COMPLETE, so this input now exists), captured back
+     as new eval scenarios / training rows.
+   - **Base-model re-survey** — the best base *at a given small size*
+     drifts as the landscape moves (the v0.3 Qwen3.5-2B pivot). Re-survey
+     the 0.8B / 1.5B / 2B bases (not bigger ones); the eval-first method
+     keeps it cheap (untrained bake-off + no-think confirmation **before**
+     any GPU spend).
+   - **K8sGPT version drift** — a new K8sGPT MCP surface re-pins the
+     dataset, refreshes scenarios, and triggers a versioned retrain. (This
+     is the "K8sGPT version tracking" ongoing item, wired into the loop as
+     a trigger.)
+3. **Pick the lever** for the weakness: add/repair training data,
+   re-survey the base, or tune the recipe (LR / epochs — the 0.8B work
+   showed the remaining lever there is *lower LR at 1 epoch*, not more
+   epochs). Bias toward one change per turn so the eval delta is
+   attributable.
+4. **Retrain** the affected tier(s) — single rented GPU, per the Phase 5
+   recipe and the RunPod workflow.
+5. **Gate against the incumbent.** Ship a re-release only if the candidate
+   beats the prior release on the locked metrics (rubric **and**
+   fabrications) and stays at/above the large-model baseline; otherwise
+   **publish the non-improvement as a negative result** — never hide it
+   (PROJECT.md "never cherry-pick eval results").
+6. **Re-release or record**, then republish the comparison against the
+   larger reference models so the "small matches big" claim stays current.
 
 **Strategy notes:**
 
-- Same dataset, same training recipe, different base models. Don't
-  customize per tier — homogeneity keeps maintenance manageable.
-- Re-run full eval against all three tiers. Publish comparison.
-- Update Helm chart to support tier selection via `values.yaml`.
-- Edge-first ordering (decided 2026-05-13): the deployment story
-  is "K8sGPT alongside a small model in a standalone / dev
-  cluster" → kubelm-edge ships first as v0 (Phase 5). kubelm-
-  standard and kubelm-pro are the "more capability, more memory"
-  variants that follow.
-- **Base model per tier is not fixed.** v0.3's Qwen3.5-2B pivot
-  showed that the best base for a given parameter count changes as
-  the model landscape evolves. Re-survey bases at each tier before
-  committing to a training run. The eval-first methodology makes
-  this cheap: bake-off untrained + no-think confirmation before
-  any GPU spend.
+- **Improve the models we have, don't add bigger ones.** A smaller model
+  reaching the large-model bar is worth more to the CPU-only deployment
+  story than a new heavier tier that needs more hardware.
+- Homogeneity is the default: same dataset and training recipe across the
+  existing tiers keeps maintenance manageable. The loop only diverges a
+  tier's base or recipe when the eval delta justifies it (step 3).
+- **Base model per size is not fixed** (but the *set of sizes* is). Re-
+  survey the 0.8B / 1.5B / 2B bases before each training run; v0.3's pivot
+  is the precedent.
+- The smallest tier is the highest-value target: closing the 0.8B's gap to
+  a 7B (currently rubric 24 vs 28) proves the thesis harder than polishing
+  the 2B that already wins.
+- Keep the Helm chart's tier presets (`values.yaml`) in sync as re-releases
+  land.
 
 ### Phase 7 checklist
 
-- [ ] `kubelm-standard` (3B) trained and released
-- [ ] `kubelm-pro` (7B) trained and released
-- [ ] Full ladder benchmark published (edge + standard + pro)
-- [ ] Helm chart updated for tier selection
-- [ ] Blog post on the ladder and tradeoffs
+- [ ] Loop documented as a repeatable runbook
+      (bench → surface → lever → retrain → gate → re-release/record)
+- [ ] Deployment-feedback intake wired: a path from Phase 6 K8sGPT-MCP
+      trajectories into new scenarios / training rows
+- [ ] Every existing tier re-benchmarked against the large-model baseline
+      each cycle (the gap to 7B+ is the tracked metric)
+- [ ] 0.8B ultra-edge pulled toward the 7B bar (current gap: rubric 24 vs 28)
+- [ ] An improved re-release of a tier shipped through the gate — or the
+      non-improvement published as a negative result
+- [ ] Helm chart tier presets kept in sync with re-releases
+- [ ] Blog post on closing the small-vs-large reliability gap
 
 ---
 

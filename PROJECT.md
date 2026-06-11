@@ -196,11 +196,12 @@ the tier above. All numbers measured (see the 2026-05-29 decisions-log entry
 | ultra-edge | `kubelm-qwen3.5-0.8b-v1` | 24/35 | ~0.9 GB | ~16–32 s | on HF |
 | edge | `kubelm-qwen2.5-1.5b-v1` | 29/35 | ~1.1 GB | ~20–40 s | on HF |
 | edge+ *(default)* | `kubelm-qwen3.5-2b-v1` | 32/35 | ~1.6 GB | ~29–55 s | on HF |
-| standard | ~3B | — | — | — | planned |
 
 Two corrections from the original plan (a static 3-tier `edge`/`standard`/
-`pro` ladder topping out at 7–8B): the `pro` 7B tier was dropped (more params
-past ~2B didn't buy rubric on this surface), and **serving RAM is ~5× lower
+`pro` ladder topping out at 7–8B): the `pro` 7B and `standard` 3B tiers were
+both dropped (more params past ~2B didn't buy rubric on this surface — the
+effort goes into pushing the existing small tiers up to the large-model bar
+instead, not into adding heavier ones), and **serving RAM is ~5× lower
 than the early estimates — every tier fits a 4 GB node, so CPU/latency, not
 RAM, is the binding constraint.** Latency is a dedicated-vCPU reference;
 it swings ~10× by host. Original sequencing ("ship `standard` first") was
@@ -562,6 +563,9 @@ Append-only log of significant decisions. Update when major direction changes.
   kubelm-standard (3B) and kubelm-pro (7B) on the same dataset
   and recipe. Edge first matches the deployment story; the
   larger tiers follow for clusters with more memory.
+  *[Superseded 2026-06-11: both larger tiers were dropped. Phase 7 is
+  now an eval-gated improvement loop on the existing small tiers, not a
+  ladder expansion — see the 2026-06-11 entry.]*
 - **2026-05-12:** 70B GPU-box benchmark dropped from Phase 3.
   Originally planned to confirm the "above 7B is flat" finding at
   the largest open-weight tier; the 2026-05-12 cut showed
@@ -571,7 +575,7 @@ Append-only log of significant decisions. Update when major direction changes.
   to the frontier. A 70B point would only confirm what's already
   visible and would consume external compute the project doesn't
   need at this gate. If a later phase revisits the local-large
-  tier (e.g. for `kubelm-pro`'s 7-8B baseline comparison), the
+  tier (e.g. for a future large-baseline comparison), the
   GPU-box infra can be reintroduced then.
 - **2026-05-14:** **kubelm-edge v0 locked to attempt-2 (2 epochs).**
   Two QLoRA training attempts on an A100 SXM4-80GB against the v0
@@ -1007,8 +1011,8 @@ Append-only log of significant decisions. Update when major direction changes.
     v0.3" — it is "the best tool-use model we can field at 2–3 GB
     CPU," and by that bar (beats untrained, schema-perfect, zero tool
     hallucination) it is a legitimate bottom rung. Tiers: ultra-edge
-    (0.8B, ~2–3 GB) / edge (1.5B v0, ~4 GB) / edge+ (2B v0.3, ~8 GB) /
-    standard (~3B, planned) — all CPU-only.
+    (0.8B, ~2–3 GB) / edge (1.5B v0, ~4 GB) / edge+ (2B v0.3, ~8 GB) —
+    all CPU-only.
   - **First CPU-only latency characterization** (the axis this ladder
     actually lives on; PROJECT.md commitment #7). `llama-bench -ngl 0`
     on M1 Max (validated CPU vs Metal: 2B tg 48.6 vs 124.5 t/s):
@@ -1082,3 +1086,21 @@ Append-only log of significant decisions. Update when major direction changes.
   there is no free lunch between the two schedules. Methodology held:
   the non-improvement is published as a negative result, not hidden.
   Row added to `kubelm-0.8b-finetune-2026-05-29.json`.
+- **2026-06-11:** **Phase 7 reframed — drop the `standard` 3B tier, add no
+  bigger tiers; improve the small models we have instead.** The original
+  Phase 7 was "ladder expansion": ship `standard` (3B) then `pro` (7B).
+  `pro` was already dropped (more params past ~2B didn't buy rubric on this
+  surface); this drops `standard` for the same reason. Phase 7 becomes a
+  standing, **eval-gated improvement loop** that fine-tunes the existing
+  CPU-only tiers (0.8B / 1.5B / 2B) toward the larger reference models'
+  reliability rather than adding parameters. The bar is external and
+  measured — the Phase 3 baseline (qwen2.5-7b at rubric 28, frontier
+  cloud). The 2B already clears it (32 vs 28); the highest-value remaining
+  win is the 0.8B (rubric 24) reaching it. **The smallest model matching a
+  7B is the project thesis at its sharpest.** Loop inputs: eval-surfaced
+  failures, Phase 6 deployment-trajectory feedback, base-model re-survey
+  *within the existing sizes*, and K8sGPT version drift. Static,
+  version-pinned releases only — never online learning (non-goal above).
+  Supersedes the 2026-05-13 "ladder expansion produces standard + pro"
+  note. ROADMAP Phase 7, the tier-ladder tables (here + ROADMAP), and the
+  README were updated to match.

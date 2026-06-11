@@ -5,7 +5,7 @@
 **A small, CPU-only language model specialized for reliable tool-use against
 K8sGPT's MCP server.**
 
-`kubelm` is an open project to build a family of small (0.8B–3B) language models
+`kubelm` is an open project to build a family of small (0.8B–2B) language models
 fine-tuned for one job: reliably and accurately using
 [K8sGPT](https://k8sgpt.ai)'s Model Context Protocol (MCP) tools without
 hallucinating tool names, fabricating arguments, or inventing cluster state.
@@ -141,7 +141,6 @@ smallest local box up to a dev machine; each tier is judged on fitness for
 | ultra-edge | `kubelm-qwen3.5-0.8b-v1` | 24/35 | ~0.9 GB | ~16–32 s | on Hugging Face |
 | edge | `kubelm-qwen2.5-1.5b-v1` | 29/35 | ~1.1 GB | ~20–40 s | on Hugging Face |
 | **edge+** *(default)* | `kubelm-qwen3.5-2b-v1` | **32/35** | ~1.6 GB | ~29–55 s | on Hugging Face |
-| standard | ~3B | — | — | — | planned |
 
 *For reference, the `qwen2.5:7b` local model scores rubric 28/35 on the same
 suite — so `kubelm-qwen3.5-2b-v1` beats a 7B generic model at ~⅓ the footprint,
@@ -227,8 +226,11 @@ This repo grows in stages. Each stage is a separately-useful artifact:
       optional **turnkey loop** (K8sGPT MCP server + an agent that drives
       kubelm through its tools). Validated end-to-end on kind; agent image
       published multi-arch to GHCR. *Shipped.*
-- [ ] **Phase 7: Model ladder expansion** — a `standard` (~3B) tier,
-      evaluated against the same benchmark.
+- [ ] **Phase 7: Continuous model improvement loop** — push the existing
+      small tiers (0.8B / 1.5B / 2B) to match the larger reference models
+      they're benchmarked against, via eval-gated fine-tuning re-releases.
+      No new, bigger tiers — the bet is that a *smaller* model can reach a
+      7B's reliability, not that more parameters will.
 
 Each phase shipped publicly before the next began.
 
