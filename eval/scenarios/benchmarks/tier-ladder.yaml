@@ -1,0 +1,61 @@
+# Tier ladder — the standing Phase 7 bench: every shipped CPU-only tier
+# vs the large-model reference, on the full scenario library.
+#
+# This is step 1 of the improvement loop (docs/improvement-loop.md). The
+# tracked metric is each tier's gap to qwen2.5-7b on rubric and
+# fabrications. Re-run each cycle and whenever a tier re-releases; digest
+# the summary into eval/results/summaries/ alongside the prior cuts.
+#
+# Serving (start BEFORE the bench; the harness auto-manages ollama, but
+# llama-server instances are manual):
+#
+#   # ultra-edge — kubelm-qwen3.5-0.8b-v1 (GGUF 517 MB)
+#   llama-server -m <path>/kubelm-qwen3.5-0.8b.Q4_K_M.gguf \
+#       --host 127.0.0.1 --port 8089 --jinja -c 16384
+#
+#   # edge+ — kubelm-qwen3.5-2b-v1, the shipped v0.3 (GGUF 1.2 GB).
+#   # ollama 0.23.1's qwen3next loader rejects this GGUF; llama-server only.
+#   llama-server -m <path>/kubelm-edge.Q4_K_M.gguf \
+#       --host 127.0.0.1 --port 8088 --jinja -c 16384
+#
+#   # edge — kubelm-qwen2.5-1.5b-v1 (v0 weights; the corrected system
+#   # prompt is applied by the harness) and the qwen2.5-7b reference both
+#   # run on host ollama (:11434).
+#
+# Context-window note: -c is a benchmark-VALIDITY knob, not a quality
+# knob. Too small converts behavioral no_conclusion runs into silently
+# dropped HTTP 400 errors and flatters the result (CLAUDE.md "Bench
+# serving"). 16384 matches training max_seq_length; bump to 32768 when
+# serving an untrained base in a re-survey bake-off — bases loop more.
+#
+# Run with:
+#   uv run python -m eval.scenarios bench \
+#       --models-file eval/scenarios/benchmarks/tier-ladder.yaml
+
+- name: qwen2.5-7b              # the external bar (Phase 3 reference)
+  backend_url: http://localhost:11434/v1
+  model: qwen2.5:7b
+  temperature: 0.0
+  max_tokens: 2048
+
+- name: kubelm-qwen3.5-0.8b-v1  # ultra-edge
+  backend_url: http://127.0.0.1:8089/v1
+  model: kubelm-qwen3.5-0.8b-v1
+  temperature: 0.0
+  max_tokens: 2048
+  chat_template_kwargs:
+    enable_thinking: false
+
+- name: kubelm-qwen2.5-1.5b-v1  # edge (v0 weights; local ollama tag below)
+  backend_url: http://localhost:11434/v1
+  model: kubelm-edge-v0-attempt-2:latest
+  temperature: 0.0
+  max_tokens: 2048
+
+- name: kubelm-qwen3.5-2b-v1    # edge+ (the shipped v0.3)
+  backend_url: http://127.0.0.1:8088/v1
+  model: kubelm-edge-v0.3
+  temperature: 0.0
+  max_tokens: 2048
+  chat_template_kwargs:
+    enable_thinking: false
