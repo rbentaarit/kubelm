@@ -700,13 +700,29 @@ against the same large-model baseline.
 
 ### Phase 7 checklist
 
-- [ ] Loop documented as a repeatable runbook
-      (bench → surface → lever → retrain → gate → re-release/record)
-- [ ] Deployment-feedback intake wired: a path from Phase 6 K8sGPT-MCP
-      trajectories into new scenarios / training rows
+- [x] Loop documented as a repeatable runbook
+      (bench → surface → lever → retrain → gate → re-release/record):
+      `docs/improvement-loop.md` (2026-06-11)
+- [x] Deployment-feedback intake wired: a path from Phase 6 K8sGPT-MCP
+      trajectories into new scenarios / training rows (2026-06-11).
+      The agent persists per-request trajectories behind
+      `KUBELM_TRAJECTORY_DIR` (chart toggle `agent.trajectories.enabled`,
+      emptyDir or PVC; needs an agent image rebuild ≥ 0.2.0);
+      `data/seed/ingest_deployed.py` converts harvested files into
+      FORMAT.md records (`provenance.source: deployed_agent`,
+      offline-scored termination/grounding/schema) and emits commented
+      scenario-spec stubs for the human authoring workflow.
+      `data/feedback/` is gitignored — deployed trajectories hold real
+      cluster data and only enter a tracked corpus through review.
 - [ ] Every existing tier re-benchmarked against the large-model baseline
-      each cycle (the gap to 7B+ is the tracked metric)
-- [ ] 0.8B ultra-edge pulled toward the 7B bar (current gap: rubric 24 vs 28)
+      each cycle (the gap to 7B+ is the tracked metric). Standing
+      models-file: `eval/scenarios/benchmarks/tier-ladder.yaml`; first
+      cycle's run still pending.
+- [ ] 0.8B ultra-edge pulled toward the 7B bar (current gap: rubric 24
+      vs 28). Next lever prepped: lr 1e-4 @ 1 epoch
+      (`training/configs/kubelm-qwen3.5-0.8b-lowlr.yaml`, dry-run clean;
+      epoch axis exhausted by the 1/1.5/2-epoch probes). GPU run awaits
+      maintainer approval.
 - [ ] An improved re-release of a tier shipped through the gate — or the
       non-improvement published as a negative result
 - [ ] Helm chart tier presets kept in sync with re-releases
