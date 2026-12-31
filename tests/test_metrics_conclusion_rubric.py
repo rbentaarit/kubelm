@@ -109,3 +109,16 @@ def test_string_and_synonym_slots_combined(tmp_path: Path) -> None:
     )
     rubric = ConclusionRubric(must_mention=["picky-pod", ["Pending", "unschedulable"]])
     assert evaluate_conclusion_rubric(events, rubric).passed
+
+
+def test_harness_generated_names_earn_no_credit() -> None:
+    """Namespace and node names embed the scenario id, which names the fault."""
+    rubric = ConclusionRubric(must_mention=["anti-affinity"])
+    leaked = (
+        "No Pods in scenario-pod-anti-affinity-001 on node "
+        "kubelm-513382d8-pod-anti-affinity-001-control-plane."
+    )
+    for text, expected in [(leaked, False), (leaked + " Blocked by anti-affinity.", True)]:
+        report = evaluate_conclusion_rubric([{"kind": "assistant", "text": text}], rubric)
+        assert report.passed is expected
+        assert report.conclusion_text == text

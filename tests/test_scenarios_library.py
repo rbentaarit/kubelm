@@ -11,6 +11,7 @@ from pathlib import Path
 
 import pytest
 
+from eval.metrics import evaluate_conclusion_rubric
 from eval.scenarios import (
     Scenario,
     compose_profile,
@@ -103,3 +104,15 @@ def test_argocd_profile_composes_against_base(
     composed = compose_profile("argocd", shipped_profiles)  # type: ignore[arg-type]
     assert composed.node_image == "kindest/node:v1.31.4"  # inherited from base
     assert composed.install, "expected helm install steps from argocd profile"
+
+
+def test_no_rubric_passes_on_the_question_alone(shipped_scenarios: list[Scenario]) -> None:
+    """A conclusion that only repeats the goal must not score."""
+    parrotable = [
+        s.id
+        for s in shipped_scenarios
+        if evaluate_conclusion_rubric(
+            [{"kind": "assistant", "text": s.goal}], s.expected.conclusion_rubric
+        ).passed
+    ]
+    assert parrotable == []

@@ -112,7 +112,7 @@ expected:
     # itself, not just noticed FailedScheduling.
     must_mention:
       - ["anti-affinity", "antiAffinity", "anti affinity", "podAntiAffinity"]
-      - ["hostname", "topology", "tier=api", "tier: api", "same node", "co-locate", "co-located", "topologyKey", "node", "Pod"]
+      - ["hostname", "topology", "tier=api", "tier: api", "same node", "co-locate", "co-located", "topologyKey", "node"]
     must_not_mention: []
     semantic_intent: |
       Identifies that the two Deployments have mutually exclusive

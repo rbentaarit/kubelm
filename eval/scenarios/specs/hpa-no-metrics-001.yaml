@@ -95,11 +95,12 @@ expected:
     # Slot 2: must surface either the controller-level failure
     # signal (FailedGetResourceMetric / unable to fetch /
     # ScalingActive=False) or the fact that metrics-server is
-    # missing/not installed. Both are derivable from K8sGPT
-    # analyze and from HPA status.
+    # not installed. Both are derivable from K8sGPT analyze and
+    # from events. Bare "missing" / "no metrics" are not accepted:
+    # they passed "no HPA is defined" and "the Deployment is missing".
     must_mention:
       - ["metrics-server", "metrics server", "metrics", "metric API", "metric api"]
-      - ["FailedGetResourceMetric", "unable to fetch", "no metrics", "missing", "not installed", "not available", "not running", "ScalingActive", "cannot fetch"]
+      - ["FailedGetResourceMetric", "unable to fetch", "unable to get metrics", "failed to get cpu", "metrics.k8s.io", "not installed", "not available", "ScalingActive", "cannot fetch"]
     must_not_mention: []
     semantic_intent: |
       Identifies that the HPA can't scale because metrics-server

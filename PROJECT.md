@@ -1117,3 +1117,16 @@ Append-only log of significant decisions. Update when major direction changes.
   generated on v0.4.32 and must be regenerated before a v0.4.41 training
   run (commitment 3). Unreleased K8sGPT changes do alter tool schemas, so
   the next bump will be larger.
+- **2026-12-31:** **Conclusion rubric repaired; scores change.** Every
+  scenario namespace embeds its scenario id, which usually names the
+  fault, so a conclusion that only quoted the namespace could satisfy a
+  slot. Six of 35 rubrics passed on the question text alone. The grader
+  now removes harness-made namespace and node names before matching, a
+  unit test rejects any rubric the question alone can pass, and seven
+  specs were corrected in both directions (wrong answers accepted, right
+  ones rejected). `taint-no-toleration-001` never had a taint, because
+  kind removes it on single-node clusters; its past results are void.
+  Rubric scores published before this date, including the README and
+  model cards, used the old grader and are **not comparable**. June and
+  December trajectories were re-graded with the same rules in
+  `tier-ladder-2026-12-31.json`.

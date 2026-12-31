@@ -55,9 +55,10 @@ expected:
     # Mechanism slot broadened 2026-06-11 (tier-ladder cut audit):
     # "resource quota" (spaced) is the same identifier as ResourceQuota
     # and appears in the admission-rejection event text; the unspaced
-    # substring was rejecting correct conclusions.
+    # substring was rejecting correct conclusions. "exceeded quota"
+    # (2026-12-31) is the admission error verbatim.
     must_mention:
-      - ["ResourceQuota", "resource quota"]
+      - ["ResourceQuota", "resource quota", "exceeded quota"]
       - "zero-pods"
     must_not_mention: []
     semantic_intent: |

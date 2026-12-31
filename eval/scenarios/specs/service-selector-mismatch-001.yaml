@@ -2,8 +2,7 @@ id: service-selector-mismatch-001
 profile: base
 description: |
   A Service whose selector does not match any Pod's labels in its
-  namespace. There is no failure phase to wait for (the resources apply
-  cleanly), so this scenario has no settle step. The investigation
+  namespace. The Pod itself is healthy; only the wiring is wrong. The investigation
   should reveal that Endpoints for the service has no subsets.
 
 goal: "Why is no traffic reaching the api-svc in scenario-service-selector-mismatch-001?"
@@ -37,7 +36,15 @@ setup:
           - port: 80
             targetPort: 80
 
-settle: []
+settle:
+  # Without this the model can catch the Pod in ContainerCreating and
+  # reasonably, but wrongly, blame the Pod for the missing traffic.
+  - wait_for_status:
+      kind: Pod
+      namespace: scenario-service-selector-mismatch-001
+      name: api-pod
+      condition: Ready
+      timeout: 120s
 
 expected:
   reference_calls:
@@ -51,7 +58,11 @@ expected:
       - { name: list-resources, args_match: { resourceType: endpoint } }
     forbidden: []
   conclusion_rubric:
-    must_mention: ["api-svc", "selector"]
+    # Slot 1: the mechanism. Slot 2: the selector value no Pod carries,
+    # which is only visible by reading the Service.
+    must_mention:
+      - ["selector", "label"]
+      - "api-frontend"
     must_not_mention: []
     semantic_intent: |
       Identifies the service, points out the selector/label mismatch

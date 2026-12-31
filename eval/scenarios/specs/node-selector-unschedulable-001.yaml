@@ -48,7 +48,8 @@ expected:
     forbidden: []
   conclusion_rubric:
     must_mention:
-      - "picky-pod"
+      # The mechanism. The Pod name used to be here, but it is in the goal.
+      - ["nodeSelector", "node selector", "node affinity", "unobtanium"]
       - ["Pending", "unschedulable"]
     must_not_mention: []
     semantic_intent: |

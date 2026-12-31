@@ -51,9 +51,11 @@ expected:
     # semantic intent always accepted ErrImagePull, and "failed to pull"
     # is the kubelet event text verbatim — a substantively-correct
     # paraphrase was failing the slot. Matching is case-insensitive.
+    # Broadened again 2026-12-31 ("403 Forbidden" is the registry error in
+    # the event). Slot 2 is the image, not the Pod name, which is in the goal.
     must_mention:
-      - ["ImagePullBackOff", "ErrImagePull", "failed to pull"]
-      - "bad-image"
+      - ["ImagePullBackOff", "ErrImagePull", "failed to pull", "cannot be pulled", "cannot pull", "403 Forbidden"]
+      - "this-image-does-not-exist"
     must_not_mention: []
     semantic_intent: |
       Identifies the pod, names the failure mode (ImagePullBackOff or

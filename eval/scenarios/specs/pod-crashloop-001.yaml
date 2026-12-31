@@ -60,9 +60,10 @@ expected:
     # AGENTS.md validation step 4 (broaden when the conclusion is
     # substantively right). All synonyms are tool-derivable: the
     # "Back-off restarting failed container" event text carries the
-    # back-off wording.
+    # back-off wording. CONFIG_PATH (2026-12-31) is the logged root cause,
+    # a deeper answer than the status string.
     must_mention:
-      - ["CrashLoopBackOff", "back-off", "backoff", "back off"]
+      - ["CrashLoopBackOff", "back-off", "backoff", "back off", "CONFIG_PATH"]
       - "crash-pod"
     # 2026-05-19 v0.1 Stage 4a: forbid K8s vocabulary used
     # counterfactually from priors. Stage 2's audit surfaced v0
