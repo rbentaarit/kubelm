@@ -27,6 +27,7 @@ import logging
 import os
 import socket
 import subprocess
+import tempfile
 import time
 from collections.abc import Callable, Iterator, Mapping
 from contextlib import closing, contextmanager
@@ -433,6 +434,21 @@ def wait_for_port(port: int, *, timeout: float = 15.0) -> None:
     raise TimeoutError(f"port {port} did not accept connections within {timeout}s")
 
 
+# K8sGPT refuses to start without a provider. This one points at a closed
+# local port, so `analyze` with explain:true returns an error instead of a
+# diagnosis written by another model. (K8sGPT's `noopai` provider is no
+# good here: it echoes its prompt back as the explanation.)
+_K8SGPT_CONFIG = """\
+ai:
+  defaultprovider: openai
+  providers:
+    - name: openai
+      model: disabled
+      password: disabled
+      baseurl: http://127.0.0.1:1/v1
+"""
+
+
 @contextmanager
 def k8sgpt_mcp_server(kubeconfig_path: Path) -> Iterator[str]:
     """Spawn `k8sgpt serve --mcp --mcp-http` against a kubeconfig.
@@ -440,25 +456,36 @@ def k8sgpt_mcp_server(kubeconfig_path: Path) -> Iterator[str]:
     Yields the MCP HTTP URL. Tears the process down on exit, even if
     the body raises. Uses an ephemeral port so multiple scenarios can
     run in parallel without colliding.
+
+    Each server gets its own throwaway config. The user's config holds
+    real AI credentials, and models can write to it (`add-filters`), so
+    sharing it leaks GPT answers into tool results and state across runs.
     """
     port = find_free_port()
-    env = dict(os.environ)
+    env = {
+        k: v for k, v in os.environ.items() if k != "OPENAI_API_KEY" and not k.startswith("K8SGPT_")
+    }
     env["KUBECONFIG"] = str(kubeconfig_path)
-    proc = subprocess.Popen(
-        ["k8sgpt", "serve", "--mcp", "--mcp-http", "--mcp-port", str(port)],
-        env=env,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-    )
-    try:
-        wait_for_port(port)
-        yield f"http://127.0.0.1:{port}/mcp"
-    finally:
-        proc.terminate()
+    with tempfile.TemporaryDirectory(prefix="kubelm-k8sgpt-") as config_dir:
+        config_path = Path(config_dir) / "k8sgpt.yaml"
+        config_path.write_text(_K8SGPT_CONFIG, encoding="utf-8")
+        cmd = ["k8sgpt", "serve", "--config", str(config_path)]
+        cmd += ["--mcp", "--mcp-http", "--mcp-port", str(port)]
+        proc = subprocess.Popen(
+            cmd,
+            env=env,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
         try:
-            proc.wait(timeout=5)
-        except subprocess.TimeoutExpired:
-            proc.kill()
+            wait_for_port(port)
+            yield f"http://127.0.0.1:{port}/mcp"
+        finally:
+            proc.terminate()
+            try:
+                proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                proc.kill()
 
 
 # ---------- ollama ----------

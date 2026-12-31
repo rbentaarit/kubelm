@@ -12,6 +12,7 @@ from eval.scenarios.cluster import (
     CommandError,
     helm_install,
     helm_repo_add,
+    k8sgpt_mcp_server,
     kind_create_cluster,
     kind_delete_cluster,
     kind_list_clusters,
@@ -412,3 +413,33 @@ def test_kubectl_taint_nodes_targets_every_node(fake_run: _FakeRun, tmp_path: Pa
         "--overwrite",
         "example.com/dedicated:NoSchedule",
     ]
+
+
+def test_k8sgpt_server_is_isolated_from_user_config(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    seen: dict[str, Any] = {}
+
+    class _FakePopen:
+        def __init__(self, cmd: list[str], *, env: dict[str, str], **_: Any) -> None:
+            seen["env"] = env
+            seen["config"] = Path(cmd[cmd.index("--config") + 1])
+            seen["body"] = seen["config"].read_text()
+
+        def terminate(self) -> None: ...
+
+        def wait(self, timeout: float) -> int:  # noqa: ARG002
+            return 0
+
+    monkeypatch.setenv("OPENAI_API_KEY", "real-key")
+    monkeypatch.setenv("K8SGPT_PASSWORD", "real-key")
+    monkeypatch.setattr(subprocess, "Popen", _FakePopen)
+    monkeypatch.setattr("eval.scenarios.cluster.wait_for_port", lambda _port: None)
+
+    with k8sgpt_mcp_server(tmp_path / "kc"):
+        pass
+
+    assert "real-key" not in seen["env"].values()
+    assert seen["env"]["KUBECONFIG"] == str(tmp_path / "kc")
+    assert "baseurl: http://127.0.0.1:1/v1" in seen["body"]
+    assert not seen["config"].exists()

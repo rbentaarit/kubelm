@@ -1130,3 +1130,12 @@ Append-only log of significant decisions. Update when major direction changes.
   model cards, used the old grader and are **not comparable**. June and
   December trajectories were re-graded with the same rules in
   `tier-ladder-2026-12-31.json`.
+- **2026-12-31:** **Harness gives K8sGPT its own config.** It used to
+  inherit the maintainer's. As a result `analyze` with `explain: true`
+  returned a gpt-4o diagnosis as the tool result (18 of the 0.8B's 35
+  runs in the 2026-06-11 bench, 13 of the 31 gpt-5.4 records in the v01
+  and v02 seed data), and filter changes made by one model persisted into
+  later runs. Each server now starts from a throwaway config with
+  K8sGPT's default filters, and `explain: true` returns an error. Benches
+  before and after this change are **not strictly comparable** for models
+  that call `analyze`. Seed data must be regenerated under the new setup.
