@@ -3,12 +3,20 @@
 set -euo pipefail
 
 scan() {
-    .cache/gitleaks "$@" --config .gitleaks.toml --redact --no-banner --ignore-gitleaks-allow
+    if [[ -e .gitleaksignore || -L .gitleaksignore ]]; then
+        echo "Remove .gitleaksignore before scanning. Fingerprint suppressions are disabled." >&2
+        return 1
+    fi
+    .cache/gitleaks "$@" --config .gitleaks.toml --redact --no-banner \
+        --ignore-gitleaks-allow --gitleaks-ignore-path /dev/null
 }
 
 check_paths() {
     while IFS= read -r -d '' path; do
         case "/$path" in
+            */.gitleaksignore)
+                echo "Outgoing changes cannot add .gitleaksignore." >&2
+                return 1 ;;
             */.env.example) ;;
             */.env|*/.env.*|*/.envrc|*/.kube/*|*/kubeconfig|*.kubeconfig|*/credentials/*|*/secrets/*|\
             *.pem|*.key|*.p12|*.pfx|*.gguf|*.safetensors|*.ckpt|*.pt|*.pth|*.bin|*.log|\
