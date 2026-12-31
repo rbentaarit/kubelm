@@ -7,12 +7,15 @@ History lives in the PROJECT.md decisions log and
 
 **Last updated:** 2026-12-30
 **Cycle:** 1 benched (2026-06-11), no retrain started
-**Current step:** between 3 (lever) and 4 (retrain) for the 0.8B
-**Pinned:** K8sGPT v0.4.32, 35 scenarios
+**Current step:** back to 1 (bench); the pin moved, so nothing is
+measured on the current version yet
+**Pinned:** K8sGPT v0.4.41 for the harness (since 2026-12-30), 35 scenarios.
+The Helm chart and training corpus are still on v0.4.32.
 
 ## Incumbents
 
-From `eval/results/summaries/tier-ladder-2026-06-11.json`:
+From `eval/results/summaries/tier-ladder-2026-06-11.json`, on K8sGPT
+**v0.4.32**. Not comparable with v0.4.41 runs:
 
 | model | rubric | ref | fabs | schema | complete |
 |---|---|---|---|---|---|
@@ -23,21 +26,45 @@ From `eval/results/summaries/tier-ladder-2026-06-11.json`:
 
 ## Next step
 
-0.8B retrain at lr 1e-4, 1 epoch:
+Bench the three tiers and qwen2.5-7b on v0.4.41, with untrained MiniCPM5
+added if the bake-off is approved. Then pick the lever.
+
+Prepared but on hold: 0.8B retrain at lr 1e-4, 1 epoch:
 `training/configs/kubelm-qwen3.5-0.8b-lowlr.yaml`. Known target: the 0.8B
 never terminates on `hpa-no-metrics-001` (>65k tokens).
 
 Before paying for it:
 
-- [ ] Check for K8sGPT releases after v0.4.32 and newer base models at
-      our sizes. Not checked since 2026-06; a version bump re-pins the
-      dataset and changes what is worth training.
-- [ ] Push `main`. The GPU box clones `origin/main`, and the low-LR
-      config is only in unpushed commits.
+- [x] Check for newer K8sGPT releases and base models (2026-12-30,
+      findings below).
+- [x] Re-pin the harness to v0.4.41 (2026-12-30). Integration tests pass
+      against the live server; tool definitions saved in
+      `data/seed/tools/0.4.41.json`.
+- [ ] Regenerate the training corpus on v0.4.41 (the config's data is
+      from v0.4.32).
+- [ ] Decide on the MiniCPM5 bake-off (open decisions below).
 - [ ] Settle the gate baseline (open decision below).
+
+## Version and base-model check (2026-12-30)
+
+**K8sGPT:** v0.4.41 (2026-10-21) is the latest release, nine past v0.4.32.
+
+- MCP tool definitions (`pkg/server/mcp.go`) are identical in v0.4.32 and
+  v0.4.41. `list-events` now filters server-side, before the limit.
+- Analyzer output changed for Deployment, Job, PVC, HPA, Service and Pod,
+  so scenario results are not comparable across the two versions.
+- `main` has 156 unreleased commits that do change tool schemas
+  (`analyze` gains parameters, `list-resources` gains `limit`,
+  `get-resource` requires a namespace for namespaced kinds).
+
+**Base models:** Qwen has published nothing newer at 0.8B-2B. Candidates
+to bake off untrained: `openbmb/MiniCPM5-1B` (1.08B, Q4 688 MB) and
+`openbmb/MiniCPM5-2B` (2.52B, Q4 1.56 GB). Both are Apache 2.0, plain
+Llama architecture, with a no-think mode. Not tested on our scenarios.
 
 ## Open decisions (maintainer)
 
+- **MiniCPM5 bake-off** before spending on the 0.8B low-LR run.
 - **0.8B gate baseline.** The config header says beat rubric 24 / fabs
   14 (2026-05-29 release bench). The same model scored 25 / 6 in the
   2026-06-11 cut. The runbook compares against the incumbent, which
@@ -45,9 +72,6 @@ Before paying for it:
 
 ## Waiting for approval
 
-- [ ] Push `main` to origin
 - [ ] 0.8B low-LR GPU run (paid, H100)
-- [ ] Tools snapshot for K8sGPT 0.4.32 (`data/seed/snapshot_tools.py`;
-      boots kind + `k8sgpt serve`)
 - [ ] Agent image rebuild and publish, >= 0.2.0 (trajectory capture does
       nothing until then)

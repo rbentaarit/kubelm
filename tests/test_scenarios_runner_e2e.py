@@ -120,6 +120,6 @@ def test_pod_crashloop_scenario_runs_end_to_end(tmp_path: Path) -> None:
     assert results["totals"]["model_calls"] == 3
     assert results["totals"]["tool_calls"] == 2
     assert results["reference_calls_report"]["passed"]
-    assert results["reference_calls_report"]["must_include_hits"] == 2
+    assert results["reference_calls_report"]["any_of_hits"] == 2
     assert results["conclusion_rubric_report"]["passed"]
-    assert results["k8sgpt_version"] == "0.4.32"
+    assert results["k8sgpt_version"] == "0.4.41"

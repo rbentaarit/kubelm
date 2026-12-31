@@ -1104,3 +1104,16 @@ Append-only log of significant decisions. Update when major direction changes.
   Supersedes the 2026-05-13 "ladder expansion produces standard + pro"
   note. ROADMAP Phase 7, the tier-ladder tables (here + ROADMAP), and the
   README were updated to match.
+- **2026-12-30:** **Eval harness re-pinned from K8sGPT v0.4.32 to
+  v0.4.41** (latest release, 2026-10-21), ahead of the next Phase 7 turn.
+  The MCP tool definitions are identical in the two versions, but
+  analyzer output changed for Deployment, Job, PVC, HPA, Service and Pod,
+  and `list-events` now filters server-side before its limit. Results are
+  therefore **not comparable across the pin**: the first v0.4.41 bench
+  re-measures every tier and the reference in one cut. Two things stay on
+  v0.4.32 for now. The **Helm chart and deployment guide** pin the version
+  the shipped models were validated against, and move only once those
+  models are benched on v0.4.41. The **training corpus** (v0.2) was
+  generated on v0.4.32 and must be regenerated before a v0.4.41 training
+  run (commitment 3). Unreleased K8sGPT changes do alter tool schemas, so
+  the next bump will be larger.

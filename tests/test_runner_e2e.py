@@ -3,7 +3,7 @@
 Opt-in via `pytest --integration tests/`. Skipped by default to keep
 the standard test run fast and dependency-free; auto-skipped if the
 k8sgpt binary isn't on PATH. Methodology #2 honored: the MCP surface is
-real K8sGPT 0.4.32, only the model is mocked so harness plumbing can be
+real K8sGPT 0.4.41, only the model is mocked so harness plumbing can be
 validated deterministically.
 """
 
@@ -131,5 +131,5 @@ def test_runner_against_real_k8sgpt(tmp_path: Path, k8sgpt_mcp: str) -> None:
     assert results["totals"]["model_calls"] == 2
     assert results["totals"]["tool_calls"] == 1
     assert results["termination_report"]["label"] == "complete"
-    assert results["k8sgpt_version"] == "0.4.32"
+    assert results["k8sgpt_version"] == "0.4.41"
     assert results["mcp_protocol_version"] == "2025-03-26"

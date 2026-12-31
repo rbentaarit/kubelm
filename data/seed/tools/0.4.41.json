@@ -1,0 +1,286 @@
+[
+  {
+    "name": "add-filters",
+    "description": "Add filters to enable specific analyzers",
+    "input_schema": {
+      "properties": {
+        "filters": {
+          "description": "List of filter names to add (e.g., ['Pod', 'Service', 'Deployment'])",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "filters"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "analyze",
+    "description": "Analyze Kubernetes resources for issues and problems",
+    "input_schema": {
+      "properties": {
+        "backend": {
+          "description": "AI backend to use for analysis (e.g., openai, azure, localai)",
+          "type": "string"
+        },
+        "explain": {
+          "description": "Provide detailed explanations for issues",
+          "type": "boolean"
+        },
+        "filters": {
+          "description": "Provide filters to narrow down the analysis (e.g. ['Pods', 'Deployments'])",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "namespace": {
+          "description": "Kubernetes namespace to analyze (empty for all namespaces)",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    }
+  },
+  {
+    "name": "cluster-info",
+    "description": "Get Kubernetes cluster information and version",
+    "input_schema": {
+      "properties": {},
+      "type": "object"
+    }
+  },
+  {
+    "name": "config",
+    "description": "Configure K8sGPT settings including custom analyzers and cache",
+    "input_schema": {
+      "properties": {
+        "cache": {
+          "description": "Cache configuration",
+          "properties": {
+            "bucketName": {
+              "description": "Bucket name for S3/GCS cache",
+              "type": "string"
+            },
+            "containerName": {
+              "description": "Container name for Azure cache",
+              "type": "string"
+            },
+            "endpoint": {
+              "description": "Custom endpoint for S3 cache",
+              "type": "string"
+            },
+            "insecure": {
+              "description": "Use insecure connection for cache",
+              "type": "boolean"
+            },
+            "projectId": {
+              "description": "Project ID for GCS cache",
+              "type": "string"
+            },
+            "region": {
+              "description": "Region for S3/GCS cache",
+              "type": "string"
+            },
+            "storageAccount": {
+              "description": "Storage account for Azure cache",
+              "type": "string"
+            },
+            "type": {
+              "description": "Cache type (s3, azure, gcs)",
+              "enum": [
+                "s3",
+                "azure",
+                "gcs"
+              ],
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "customAnalyzers": {
+          "description": "Custom analyzer configurations",
+          "properties": {
+            "connection": {
+              "properties": {
+                "port": {
+                  "description": "Port of the custom analyzer service",
+                  "type": "integer"
+                },
+                "url": {
+                  "description": "URL of the custom analyzer service",
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "name": {
+              "description": "Name of the custom analyzer",
+              "type": "string"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "type": "object"
+    }
+  },
+  {
+    "name": "get-logs",
+    "description": "Get logs from a pod container",
+    "input_schema": {
+      "properties": {
+        "container": {
+          "description": "Container name (if pod has multiple containers)",
+          "type": "string"
+        },
+        "namespace": {
+          "description": "Namespace of the pod",
+          "type": "string"
+        },
+        "podName": {
+          "description": "Name of the pod",
+          "type": "string"
+        },
+        "previous": {
+          "description": "Get logs from previous terminated container",
+          "type": "boolean"
+        },
+        "sinceSeconds": {
+          "description": "Return logs newer than this many seconds",
+          "type": "number"
+        },
+        "tailLines": {
+          "description": "Number of lines from the end of logs (default: 100)",
+          "type": "number"
+        }
+      },
+      "required": [
+        "podName",
+        "namespace"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "get-resource",
+    "description": "Get detailed information about a specific Kubernetes resource",
+    "input_schema": {
+      "properties": {
+        "name": {
+          "description": "Name of the resource",
+          "type": "string"
+        },
+        "namespace": {
+          "description": "Namespace of the resource (required for namespaced resources)",
+          "type": "string"
+        },
+        "resourceType": {
+          "description": "Type of resource (e.g., pod, deployment, service)",
+          "type": "string"
+        }
+      },
+      "required": [
+        "resourceType",
+        "name"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "list-events",
+    "description": "List Kubernetes events for debugging and troubleshooting",
+    "input_schema": {
+      "properties": {
+        "involvedObjectKind": {
+          "description": "Filter events by involved object kind (e.g., Pod, Deployment)",
+          "type": "string"
+        },
+        "involvedObjectName": {
+          "description": "Filter events by involved object name (e.g., pod name)",
+          "type": "string"
+        },
+        "limit": {
+          "description": "Maximum number of events to return (default: 100)",
+          "type": "number"
+        },
+        "namespace": {
+          "description": "Namespace to list events from (empty for all namespaces)",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    }
+  },
+  {
+    "name": "list-filters",
+    "description": "List all available and active analyzers/filters in k8sgpt",
+    "input_schema": {
+      "properties": {},
+      "type": "object"
+    }
+  },
+  {
+    "name": "list-integrations",
+    "description": "List available integrations (Prometheus, AWS, Keda, Kyverno, etc.)",
+    "input_schema": {
+      "properties": {},
+      "type": "object"
+    }
+  },
+  {
+    "name": "list-namespaces",
+    "description": "List all namespaces in the cluster",
+    "input_schema": {
+      "properties": {},
+      "type": "object"
+    }
+  },
+  {
+    "name": "list-resources",
+    "description": "List Kubernetes resources of a specific type (pods, deployments, services, nodes, etc.)",
+    "input_schema": {
+      "properties": {
+        "labelSelector": {
+          "description": "Label selector to filter resources (e.g., 'app=myapp')",
+          "type": "string"
+        },
+        "namespace": {
+          "description": "Namespace to list resources from (empty for all or cluster-scoped resources)",
+          "type": "string"
+        },
+        "resourceType": {
+          "description": "Type of resource to list (e.g., pods, deployments, services, nodes, jobs, etc.)",
+          "type": "string"
+        }
+      },
+      "required": [
+        "resourceType"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "remove-filters",
+    "description": "Remove filters to disable specific analyzers",
+    "input_schema": {
+      "properties": {
+        "filters": {
+          "description": "List of filter names to remove",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "filters"
+      ],
+      "type": "object"
+    }
+  }
+]

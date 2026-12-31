@@ -477,7 +477,7 @@ Apply them when writing any new scenario.
 
 ## K8sGPT MCP surface — observed limits
 
-Real behaviors of the K8sGPT MCP server (currently v0.4.32) the
+Real behaviors of the K8sGPT MCP server (currently v0.4.41) the
 scenarios must design around. Re-check when bumping K8sGPT.
 
 - **`list-resources` accepts both singular and plural** resourceType
@@ -489,11 +489,10 @@ scenarios must design around. Re-check when bumping K8sGPT.
   `secret`, `node`, `job`, `statefulset`, `replicaset`. Scenarios
   that need NetworkPolicy data have no clean path — either skip,
   or file upstream against K8sGPT.
-- **`analyze` does not flag intentional states.** `Deployment.paused:
-  true`, `CronJob.suspend: true`, and similar deliberate halts
-  return empty. Scenarios that test these cases force the model to
-  navigate to `get-resource` on the controller directly — they are
-  depth-discriminating by design.
+- **`analyze` does not name a paused Deployment as the cause.** With
+  `paused: true` it reports at most the replica mismatch, so the model
+  has to call `get-resource` on the Deployment. It does flag suspended
+  CronJobs and Jobs ("CronJob backup is suspended").
 
 ---
 
