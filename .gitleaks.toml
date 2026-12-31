@@ -1,0 +1,38 @@
+title = "kubelm publication checks"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "local-home"
+description = "Personal home directory"
+regex = '''/(Users|home)/[a-zA-Z0-9_.-]+/'''
+
+[[rules]]
+id = "private-address"
+description = "Private network address or SSH destination"
+regex = '''\b(10\.[0-9]{1,3}|192\.168|172\.(1[6-9]|2[0-9]|3[01])|root@[0-9]{1,3}\.[0-9]{1,3})(\.[0-9]{1,3}){2}\b'''
+
+[[rules.allowlists]]
+description = "Observed kind Pod, Service and node addresses in public seed trajectories"
+condition = "AND"
+regexTarget = "match"
+paths = ['''^data/seed/(varied/)?v[0-9]+/[^/]+\.jsonl$''']
+regexes = ['''^(10\.244\.0\.[0-9]+|10\.96\.[0-9]+\.[0-9]+|172\.18\.0\.2)$''']
+
+[[rules.allowlists]]
+description = "Pinned nvidia-curand-cu12 package version"
+condition = "AND"
+regexTarget = "match"
+paths = ['''^uv\.lock$''']
+regexes = ['''^10\.3\.9\.90$''']
+
+[[rules]]
+id = "cluster-credentials"
+description = "Kubernetes client credentials"
+regex = '''(?i)(client-key-data|client-certificate-data|certificate-authority-data)["']?\s*:\s*["']?[a-zA-Z0-9+/]{12,}'''
+
+[[rules]]
+id = "runpod-infrastructure"
+description = "RunPod credential or concrete pod identifier"
+regex = '''(?i)\brpa_[a-z0-9_-]{16,}|\b(runpodctl (pod (get|delete|stop|start|logs)|ssh info)|pod[_-]?id["']?[:=])\s*["']?[a-z0-9]{14}\b'''

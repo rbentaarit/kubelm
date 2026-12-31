@@ -228,9 +228,9 @@ five separate 40-line patches that miss the silent failure mode.
 
 ## Autonomous execution policy
 
-These are written rules; nothing in the repo enforces them. Configure
-your tool to prompt before `git push`, `runpodctl`, and Hugging Face
-uploads as well.
+Git automation is limited to the workflow below. Keep prompts for
+RunPod, uploads and other gated actions. Local hooks catch common leaks.
+The publishing agent must still read the complete outgoing changes.
 
 ### Run without asking
 
@@ -242,10 +242,31 @@ uploads as well.
 - `k8sgpt analyze` against an existing local cluster (read-only).
 - Reading any file in the repo, including `data/` and `eval/scenarios/`.
 
+### Routine Git publication
+
+- The turn owner may create an isolated `agents/codex/<topic>` or
+  `agents/claude/<topic>` branch from current `origin/main`. Use a
+  separate worktree when the shared checkout has someone else's edits.
+  Keep the shared handoff authoritative. Never stage another agent's work.
+- Automatically commit only your scoped code, tests, documentation and
+  sanitized summaries. Inspect the staged diff and every outgoing commit,
+  including messages, for secrets, private identifiers and raw output.
+  Stage explicit paths. Never use blanket staging, skip hooks or bypass
+  scanner findings. Stop and notify the maintainer on uncertainty or failure.
+- Follow [the publication checks](docs/git-publication.md). After the
+  guards pass, push just that branch to `origin` and open or update its
+  pull request against `main`. Check the PR text for sensitive content too.
+- The other agent reviews the exact head independently and records the
+  reviewed SHA and findings on the PR. Only that reviewer may merge a
+  routine PR automatically, after successful CI, with the reviewed SHA
+  pinned. New commits invalidate review. Neither agent approves itself.
+  A Git review never grants experimental or release approval.
+
 ### Ask before running
 
-- Any `git commit`, `git rebase`, `git reset`, branch creation, or
-  branch deletion.
+- Git writes outside the routine workflow, including rebase, reset and
+  branch deletion. Get maintainer approval for changes to methodology,
+  benchmark gates, datasets, publication rules, hooks or CI before publishing.
 - Any `kind create cluster` or `kind delete cluster` (these affect the
   user's local Docker state and consume real resources).
 - Any `helm install`, `helm upgrade`, `helm uninstall`,
@@ -259,8 +280,8 @@ uploads as well.
 
 ### Never do without explicit approval in the current conversation
 
-- `git push` — never automatic. Consent covers one push; "continue" or
-  an earlier "yes" is not consent for the next one.
+- Pushes outside the routine workflow, force pushes, tags and releases.
+  Approval covers one such action. Never push directly to protected `main`.
 - `huggingface_hub` upload calls — never automatic.
 - Any operation that incurs cloud costs (RunPod, Modal, OpenAI,
   Anthropic API calls beyond strictly bounded eval budgets).
