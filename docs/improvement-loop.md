@@ -7,9 +7,8 @@ reliability of the much larger models they're benchmarked against —
 by fine-tuning, never by adding parameters (decision 2026-06-11,
 PROJECT.md decisions log).
 
-Any agent or human can run a turn: every step is a plain command. Start
-by reading `docs/loop-state.md` (current cycle, incumbent scores, pending
-approvals) and update it before stopping, so the next one can resume.
+Start by reading [the handoff](loop-state.md) for the cycle, turn,
+incumbent scores and pending approvals.
 
 Non-negotiables, inherited from PROJECT.md and binding on every turn:
 
@@ -18,8 +17,33 @@ Non-negotiables, inherited from PROJECT.md and binding on every turn:
   loop; online/continuous fine-tuning is a project non-goal.
 - **Never cherry-pick.** A candidate that fails the gate is published
   as a negative result, not hidden.
-- **One experimental change per turn**, so the eval delta is
+- **One experimental change per cycle**, so the eval delta is
   attributable.
+
+## Alternating roles
+
+Claude leads even cycles and Codex leads odd cycles. The other agent
+reviews. Both can propose changes across the model, data and benchmark.
+The lead owns implementation. Use the main checkout's `docs/loop-state.md`
+as the single handoff, including when working in a separate worktree.
+
+| Turn | Owner | What to record before handing off | Next turn |
+|---|---|---|---|
+| `proposal` | Lead | Failure evidence, hypothesis, one proposed change and success criteria | `critique` |
+| `critique` | Reviewer | An independent explanation or alternative and a check that could disprove the proposal | `experiment` |
+| `experiment` | Lead | Why one approach was chosen, fixed evaluation criteria and links to all results including errors | `audit` |
+| `audit` | Reviewer | Independently check trajectories, comparability, grounding, completion and CPU latency against the gate | `decision` or return to `experiment` for corrections |
+| `decision` | Lead | Both assessments and the recorded release or negative result from step 6 | Increment the cycle once and reset to `proposal` |
+
+Only the turn owner writes. Recheck the cycle, turn and handoff before
+writing. If anything changed, reread before proceeding. Preserve both
+agents' evidence through the decision. Update **Turn** and **Handoff**
+together, leaving a concrete next action. Escalate unresolved disagreements
+to the maintainer. A review never grants permission for a gated action.
+
+Idle checks, retries, interruptions and pending approvals keep the same
+cycle and roles. Record a blocker once and resume that turn when it clears.
+Only the lead may run an approved live benchmark, one at a time.
 
 ## The bar
 
@@ -212,12 +236,11 @@ a 35-scenario number against a 38-scenario number.
 
 ## Cadence
 
-The loop has no timer — it turns when a trigger fires: a tier
-re-release candidate exists, a new failure cluster appears in
-deployment feedback, the base-model landscape moves at one of our
-sizes, or K8sGPT ships a surface change. Between triggers, the loop is
-idle by design; an idle loop costs nothing, an unforced retrain costs
-money and review attention.
+Codex checks the handoff hourly on the maintainer's Mac. Claude reads it
+in an active session. A check alone never advances the cycle.
+Begin work when a release candidate is ready, a new failure pattern
+appears in deployment feedback, a relevant base model changes, or
+K8sGPT ships a tool change. Otherwise leave the handoff unchanged.
 
 ## Per-turn artifact checklist
 

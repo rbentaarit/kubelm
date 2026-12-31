@@ -16,7 +16,9 @@ This file is public and is the single source of agent instructions:
 
 **Running or resuming a Phase 7 iteration?** Read `docs/loop-state.md`
 (where things stand), then `docs/improvement-loop.md` (how a turn runs).
-Update `docs/loop-state.md` before you stop.
+For joint Claude/Codex work, follow [Alternating roles](docs/improvement-loop.md#alternating-roles).
+Claude leads even cycles, Codex leads odd cycles. The other agent reviews.
+Only the agent whose turn it is updates the handoff before stopping.
 
 Behavioral guidelines to reduce common LLM coding mistakes. Merge with project-specific instructions as needed.
 
