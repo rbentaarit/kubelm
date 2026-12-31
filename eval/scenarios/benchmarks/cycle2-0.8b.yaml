@@ -1,0 +1,23 @@
+# Cycle 2: the incumbent 0.8B against the one trained with tool definitions
+# in the prompt. Run twice, results and gate in docs/loop-state.md.
+#
+#   llama-server -m <v1>.gguf       --port 8089 --jinja -c 32768 -np 1 -ngl 99
+#   llama-server -m <c2-tools>.gguf --port 8090 --jinja -c 32768 -np 1 -ngl 99
+#   uv run python -m eval.scenarios bench \
+#       --models-file eval/scenarios/benchmarks/cycle2-0.8b.yaml
+
+- name: kubelm-qwen3.5-0.8b-v1
+  backend_url: http://127.0.0.1:8089/v1
+  model: kubelm-qwen3.5-0.8b-v1
+  temperature: 0.0
+  max_tokens: 2048
+  chat_template_kwargs:
+    enable_thinking: false
+
+- name: kubelm-qwen3.5-0.8b-c2-tools
+  backend_url: http://127.0.0.1:8090/v1
+  model: kubelm-qwen3.5-0.8b-c2-tools
+  temperature: 0.0
+  max_tokens: 2048
+  chat_template_kwargs:
+    enable_thinking: false
