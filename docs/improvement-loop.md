@@ -7,6 +7,10 @@ reliability of the much larger models they're benchmarked against —
 by fine-tuning, never by adding parameters (decision 2026-06-11,
 PROJECT.md decisions log).
 
+Any agent or human can run a turn: every step is a plain command. Start
+by reading `docs/loop-state.md` (current cycle, incumbent scores, pending
+approvals) and update it before stopping, so the next one can resume.
+
 Non-negotiables, inherited from PROJECT.md and binding on every turn:
 
 - **Eval-first.** No training run without a bench plan for judging it.
@@ -116,6 +120,8 @@ a specific measurable improvement, not speculatively.
 
 ### 4. Retrain — single rented GPU, per the Phase 5 recipe
 
+Provisioning, monitoring and teardown: `docs/runpod-training.md`.
+
 ```bash
 # on the GPU box (RunPod; see training/README.md + runpod_setup.sh)
 uv run python training/sft.py \
@@ -150,7 +156,8 @@ non-improvement is a loop output, not a failure of the loop.
 
 On a ship decision (all maintainer actions, never automated):
 
-- HF upload under the naming convention `kubelm-<base>-<size>-v<n+1>`
+- HF upload (`docs/hf-release.md`) under the naming convention
+  `kubelm-<base>-<size>-v<n+1>`
   (LoRA adapter repo + GGUF-in-model-repo), model card with the bench
   row and limitations.
 - Update `eval/results/summaries/` with the digest and regenerate the
@@ -175,7 +182,7 @@ frozen one. Add a scenario when:
   family (author fresh);
 - a **K8sGPT surface change** adds tool behavior worth testing.
 
-Authoring rules are established and non-optional (CLAUDE.md "Scenario
+Authoring rules are established and non-optional (AGENTS.md "Scenario
 authoring patterns"; public form in `docs/blog/scenario-methodology.md`):
 settle on `reason:`/`condition:` rather than `phase: Pending`; rubric of
 two slots (mechanism + specific value), every synonym tool-derivable,
@@ -214,6 +221,7 @@ money and review attention.
 
 ## Per-turn artifact checklist
 
+- [ ] `docs/loop-state.md` updated (also when stopping mid-turn)
 - [ ] Bench digest committed to `eval/results/summaries/`
 - [ ] Decision (ship or negative result) logged in PROJECT.md
       decisions log, with the one change that was tested

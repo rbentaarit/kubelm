@@ -94,7 +94,7 @@ expected:
       # namespace="" (MCP wildcard) + involvedObjectName. The
       # original any_of omitted list-resources and over-constrained
       # list-events on namespace, so a successful investigation
-      # scored ref=False. Per CLAUDE.md scenario patterns: include
+      # scored ref=False. Per AGENTS.md scenario patterns: include
       # singular+plural list-resources and match list-events on
       # involvedObjectName rather than namespace.
       - { name: analyze, args_match: { namespace: scenario-liveness-killed-looks-oom-001 } }

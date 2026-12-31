@@ -33,7 +33,7 @@ Differences from eval-bench conversion (convert.py):
 
 ``--scenario-stubs-dir`` additionally emits one commented scenario-spec
 draft per trajectory as the starting point for the human authoring
-workflow (CLAUDE.md "Scenario authoring patterns"). Stubs parse with
+workflow (AGENTS.md "Scenario authoring patterns"). Stubs parse with
 eval.scenarios.spec.load_scenario but are NOT library members — setup
 manifests, settle conditions, and the rubric must be authored and
 validated end-to-end before a stub graduates to eval/scenarios/specs/.
@@ -220,7 +220,7 @@ def scenario_stub(record: dict[str, Any], events: list[dict[str, Any]]) -> str:
 #      ~30-40s of retry backoff to surface.
 #   3. Design the rubric — two slots (mechanism + specific value), every
 #      synonym tool-derivable, no goal-text parroting.
-#   4. Validate end-to-end (CLAUDE.md "Validation workflow"):
+#   4. Validate end-to-end (AGENTS.md "Validation workflow"):
 #      uv run pytest tests/test_scenarios_library.py -q
 #      uv run python -m eval.scenarios run --scenario-id <id> \\
 #          --backend-url http://localhost:11434/v1 --model qwen2.5:7b \\

@@ -57,7 +57,7 @@ expected:
     # CONFIG_PATH -> startup failure -> "back-off restarts") but
     # reached it via list-events + get-logs without a get-resource
     # call, so it never echoed the literal status string. Per
-    # CLAUDE.md validation step 4 (broaden when the conclusion is
+    # AGENTS.md validation step 4 (broaden when the conclusion is
     # substantively right). All synonyms are tool-derivable: the
     # "Back-off restarting failed container" event text carries the
     # back-off wording.

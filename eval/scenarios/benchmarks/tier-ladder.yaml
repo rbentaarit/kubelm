@@ -24,7 +24,7 @@
 #
 # Context-window note: -c is a benchmark-VALIDITY knob, not a quality
 # knob. Too small converts behavioral no_conclusion runs into silently
-# dropped HTTP 400 errors and flatters the result (CLAUDE.md "Bench
+# dropped HTTP 400 errors and flatters the result (AGENTS.md "Bench
 # serving"). 16384 matches training max_seq_length; bump to 32768 when
 # serving an untrained base in a re-survey bake-off — bases loop more.
 #

@@ -52,7 +52,7 @@ from typing import Any
 # Resource kinds that show up in K8sGPT MCP's `list-resources` /
 # `get-resource` tools. Keep singular forms here; plural detection is
 # handled by adding `s|es` in the regex. Sourced from the K8sGPT
-# v0.4.32 `list-resources` resourceType enum (see CLAUDE.md).
+# v0.4.32 `list-resources` resourceType enum (see AGENTS.md).
 RESOURCE_KINDS: frozenset[str] = frozenset(
     {
         "pod",

@@ -147,6 +147,9 @@ has a smaller activation footprint.
 
 ## How to run a cycle
 
+For the CLI-driven RunPod flow (provisioning, Qwen3.5 gotchas, teardown),
+see `docs/runpod-training.md`. The steps below are the original v0 flow.
+
 ### 1. Bootstrap the GPU box (one command, two token prompts)
 
 From a fresh RunPod PyTorch box's web terminal:
