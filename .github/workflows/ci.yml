@@ -20,6 +20,17 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Scan every incoming commit
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          TIP: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          bash scripts/install-gitleaks.sh
+          bash scripts/check-publication.sh range "$BASE" "$TIP"
 
       - name: Set up uv
         # v7 is the latest floating-major tag for setup-uv at time of

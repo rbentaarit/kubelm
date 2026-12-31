@@ -92,6 +92,8 @@ ipython_config.py
 # Virtual environments
 # ----------------------------------------------------------------------------
 .env
+.env.*
+!.env.example
 .envrc
 .venv
 env/
