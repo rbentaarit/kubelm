@@ -38,10 +38,15 @@ class WaitForStatus:
 
 @dataclass
 class SetupStep:
-    """One setup action: exactly one of apply_inline or apply_file is set."""
+    """One setup action: exactly one field is set.
+
+    ``taint_nodes`` is a ``key[=value]:Effect`` taint put on every node.
+    A manifest can't do this: node names are only known at run time.
+    """
 
     apply_inline: str | None = None
     apply_file: str | None = None
+    taint_nodes: str | None = None
 
 
 @dataclass
@@ -122,11 +127,13 @@ def _require(data: dict[str, Any], key: str, ctx: str) -> Any:
 def _parse_setup_step(raw: dict[str, Any], ctx: str) -> SetupStep:
     inline = raw.get("apply_inline")
     path = raw.get("apply_file")
-    if (inline is None) == (path is None):
+    taint = raw.get("taint_nodes")
+    if sum(v is not None for v in (inline, path, taint)) != 1:
         raise ScenarioParseError(
-            f"{ctx}: each setup step must set exactly one of 'apply_inline' or 'apply_file'"
+            f"{ctx}: each setup step must set exactly one of "
+            "'apply_inline', 'apply_file' or 'taint_nodes'"
         )
-    return SetupStep(apply_inline=inline, apply_file=path)
+    return SetupStep(apply_inline=inline, apply_file=path, taint_nodes=taint)
 
 
 def _parse_settle_step(raw: dict[str, Any], ctx: str) -> WaitForStatus:

@@ -222,3 +222,19 @@ def test_load_scenarios_rejects_non_directory(tmp_path: Path) -> None:
     p = _write(tmp_path / "f.yaml", "id: x\nprofile: base\ngoal: g\n")
     with pytest.raises(ScenarioParseError, match="not a directory"):
         load_scenarios(p)
+
+
+def test_load_scenario_parses_taint_nodes_step(tmp_path: Path) -> None:
+    p = _write(
+        tmp_path / "taint.yaml",
+        """\
+id: x
+profile: base
+goal: g
+setup:
+  - taint_nodes: "example.com/dedicated:NoSchedule"
+""",
+    )
+    step = load_scenario(p).setup[0]
+    assert step.taint_nodes == "example.com/dedicated:NoSchedule"
+    assert step.apply_inline is None

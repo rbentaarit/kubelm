@@ -18,6 +18,10 @@ description: |
 goal: "Why is workload-pod in scenario-taint-no-toleration-001 stuck Pending?"
 
 setup:
+  # kind removes the control-plane taint on single-node clusters, so it
+  # has to be put back. Until 2026-12-31 this step was missing: the Pod
+  # was scheduled normally and earlier results here are void.
+  - taint_nodes: "node-role.kubernetes.io/control-plane:NoSchedule"
   - apply_inline: |
       apiVersion: v1
       kind: Namespace
@@ -31,10 +35,8 @@ setup:
         namespace: scenario-taint-no-toleration-001
         labels: { app: workload }
       spec:
-        # Force onto the control-plane node, which carries the
-        # node-role.kubernetes.io/control-plane:NoSchedule taint by
-        # default in kind. Without a matching toleration, the
-        # scheduler refuses.
+        # Force onto the control-plane node, tainted above. Without
+        # a matching toleration, the scheduler refuses.
         nodeSelector:
           node-role.kubernetes.io/control-plane: ""
         containers:
@@ -42,17 +44,13 @@ setup:
             image: nginx:1.27-alpine
 
 settle:
-  # Pod phase is Pending throughout; what changes is the events
-  # stream + status.conditions. There is no built-in wait for
-  # FailedScheduling, but by the time the bench's first MCP call
-  # lands the scheduler has already tried at least once and the
-  # event is visible. 60s phase=Pending is a low-overhead
-  # confirmation that the Pod object exists.
+  # Wait for the scheduler's own verdict. phase=Pending is not enough:
+  # a Pod that is only pulling its image is Pending too.
   - wait_for_status:
       kind: Pod
       namespace: scenario-taint-no-toleration-001
       name: workload-pod
-      phase: Pending
+      message_contains: "untolerated taint"
       timeout: 60s
 
 expected:

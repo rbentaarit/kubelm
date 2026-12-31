@@ -19,6 +19,7 @@ from eval.scenarios.cluster import (
     kubectl_apply_file,
     kubectl_delete_namespace,
     kubectl_get,
+    kubectl_taint_nodes,
     wait_for_status,
 )
 
@@ -399,3 +400,15 @@ def test_helm_install_omits_version_when_none(fake_run: _FakeRun, tmp_path: Path
         helm_home=tmp_path / "helm",
     )
     assert "--version" not in fake_run.calls[0]["cmd"]
+
+
+def test_kubectl_taint_nodes_targets_every_node(fake_run: _FakeRun, tmp_path: Path) -> None:
+    kubectl_taint_nodes("example.com/dedicated:NoSchedule", kubeconfig_path=tmp_path / "kc")
+    cmd = fake_run.calls[0]["cmd"]
+    assert cmd[-5:] == [
+        "taint",
+        "nodes",
+        "--all",
+        "--overwrite",
+        "example.com/dedicated:NoSchedule",
+    ]

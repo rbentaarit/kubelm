@@ -202,6 +202,27 @@ def kubectl_apply_file(
     )
 
 
+def kubectl_taint_nodes(
+    taint: str,
+    *,
+    kubeconfig_path: Path,
+    timeout: float = 30,
+) -> None:
+    _run(
+        [
+            "kubectl",
+            "--kubeconfig",
+            str(kubeconfig_path),
+            "taint",
+            "nodes",
+            "--all",
+            "--overwrite",
+            taint,
+        ],
+        timeout=timeout,
+    )
+
+
 def kubectl_get(
     kind: str,
     name: str,

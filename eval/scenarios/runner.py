@@ -29,6 +29,7 @@ from eval.scenarios.cluster import (
     kind_delete_cluster,
     kubectl_apply,
     kubectl_apply_file,
+    kubectl_taint_nodes,
     wait_for_status,
 )
 from eval.scenarios.profile import Profile
@@ -107,6 +108,8 @@ def _apply_scenario(scenario: Scenario, *, kubeconfig_path: Path) -> None:
                 _resolve_apply_file(scenario, step.apply_file),
                 kubeconfig_path=kubeconfig_path,
             )
+        elif step.taint_nodes is not None:
+            kubectl_taint_nodes(step.taint_nodes, kubeconfig_path=kubeconfig_path)
 
 
 def _settle_scenario(scenario: Scenario, *, kubeconfig_path: Path) -> None:
