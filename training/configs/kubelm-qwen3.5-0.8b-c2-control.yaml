@@ -1,0 +1,71 @@
+# kubelm-qwen3.5-0.8b — cycle 2, control arm
+#
+# One of two runs that differ only in `dataset.tools_in_prompt`:
+#   kubelm-qwen3.5-0.8b-c2-control.yaml   false (as every run up to v1)
+#   kubelm-qwen3.5-0.8b-c2-tools.yaml     true  (as at inference)
+# Question, gates and cost: docs/loop-state.md, "Cycle 2 preflight".
+#
+# Versus v1: a new corpus (K8sGPT v0.4.41) and max_seq_length 18432.
+# Same recipe: 1 epoch, lr 2e-4, seed 42.
+#
+# On the GPU box, --smoke-test must print the same two numbers for both
+# arms: rows, and loss-bearing tokens in the whole dataset. Expected values
+# are in the preflight. Architecture notes and the other box checks are in
+# kubelm-qwen3.5-0.8b-lowlr.yaml.
+
+base_model: Qwen/Qwen3.5-0.8B
+base_model_revision: main   # not passed to the loader; note the SHA on the box
+restore_base_chat_template: true
+max_seq_length: 18432
+
+dataset:
+  format: jsonl
+  tools_in_prompt: false
+  sources:
+    - data/seed/v03/kubelm-qwen3.5-2b-v1-2026-12-31.jsonl
+    - data/seed/varied/v03/kubelm-qwen3.5-2b-v1-2026-12-31-varied.jsonl
+    - data/seed/v03/qwen2.5-7b-2026-12-31.jsonl
+    - data/seed/varied/v03/qwen2.5-7b-2026-12-31-varied.jsonl
+    - data/seed/v03/kubelm-qwen2.5-1.5b-v1-2026-12-31.jsonl
+    - data/seed/varied/v03/kubelm-qwen2.5-1.5b-v1-2026-12-31-varied.jsonl
+  filter:
+    provenance.review_status: accepted
+  shuffle_seed: 0xb1ab
+
+lora:
+  r: 32
+  alpha: 64
+  dropout: 0.0
+  target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
+  bias: none
+  task_type: CAUSAL_LM
+
+quantization:
+  load_in_4bit: true
+  bnb_4bit_compute_dtype: bfloat16
+  bnb_4bit_quant_type: nf4
+  bnb_4bit_use_double_quant: true
+
+training:
+  num_train_epochs: 1
+  per_device_train_batch_size: 8
+  gradient_accumulation_steps: 2
+  learning_rate: 2.0e-4
+  lr_scheduler_type: cosine
+  warmup_ratio: 0.03
+  weight_decay: 0.0
+  optim: paged_adamw_8bit
+  bf16: true
+  fp16: false
+  max_grad_norm: 1.0
+  logging_steps: 5
+  save_strategy: epoch
+  save_total_limit: 3
+  seed: 42
+
+output:
+  adapter_dir: adapter
+  merged_dir: merged
+  log_path: training_log.jsonl
+
+report_to: []

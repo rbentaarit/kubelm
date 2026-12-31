@@ -49,6 +49,9 @@ from typing import Any
 
 import yaml
 
+from eval.client import Tool
+from eval.runner.openai_backend import _tool_to_openai
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
 
@@ -84,8 +87,7 @@ def _load_trajectory_dataset(cfg: dict[str, Any]) -> list[dict[str, Any]]:
     records: list[dict[str, Any]] = []
     for src in src_paths:
         if not src.exists():
-            print(f"  WARN: dataset source missing: {src}", file=sys.stderr)
-            continue
+            raise FileNotFoundError(f"dataset source missing: {src}")
         for line in src.read_text().splitlines():
             line = line.strip()
             if not line:
@@ -125,6 +127,35 @@ def _to_sft_example(record: dict[str, Any], *, dictify_args: bool = False) -> di
     return {"messages": messages}
 
 
+def _render_text(
+    tokenizer: Any, record: dict[str, Any], *, dictify_args: bool, tools_in_prompt: bool
+) -> str:
+    """Render one trajectory as training text.
+
+    Takes the raw record, never a `datasets` row. Arrow stores all tool calls
+    in one struct, so every call comes back with every argument name any row
+    uses, set to None. It would do the same to the tool definitions.
+    """
+    text = tokenizer.apply_chat_template(
+        _to_sft_example(record, dictify_args=dictify_args)["messages"],
+        tools=[_tool_to_openai(Tool(**t)) for t in record["tools"]] if tools_in_prompt else None,
+        tokenize=False,
+        add_generation_prompt=False,
+    )
+    if re.search(r"<parameter=\w+>\s*None\s*</parameter>", text):
+        raise ValueError(f"{record['trajectory_id']}: rendered a None tool argument")
+    return text
+
+
+def _check_lengths(tokenizer: Any, texts: list[str], max_seq_length: int) -> None:
+    """Refuse to train on truncated rows: the cut removes the conclusion."""
+    lengths = [len(tokenizer(t, add_special_tokens=False)["input_ids"]) for t in texts]
+    print(f"  longest row: {max(lengths)} tokens (limit {max_seq_length})", file=sys.stderr)
+    too_long = sum(n > max_seq_length for n in lengths)
+    if too_long:
+        raise ValueError(f"{too_long} rows exceed max_seq_length {max_seq_length}")
+
+
 def _smoke_test_masking(trainer: Any, tokenizer: Any) -> None:
     """Pull one batch, verify non-assistant tokens are masked (label == -100).
 
@@ -142,6 +173,12 @@ def _smoke_test_masking(trainer: Any, tokenizer: Any) -> None:
     percentage alone can mislead.
     """
     print("=== smoke-test: assistant-only loss masking ===", file=sys.stderr)
+    all_labels = trainer.train_dataset["labels"]
+    print(
+        f"  whole dataset: {len(all_labels)} rows, "
+        f"{sum(lbl != -100 for row in all_labels for lbl in row)} loss-bearing tokens",
+        file=sys.stderr,
+    )
     loader = trainer.get_train_dataloader()
     batch = next(iter(loader))
     if "labels" not in batch:
@@ -272,27 +309,15 @@ def main() -> int:
         dtype=None,  # auto
     )
 
-    # Restore the base model's chat template. Unsloth's from_pretrained can
-    # install a tool-schema-enumerating variant that, for Qwen3.5's
-    # per-parameter template (`tool_call.arguments|items`), renders every
-    # unused tool parameter as a literal `None` — polluting both the
-    # training target and the exported GGUF template (train/inference
-    # mismatch). The stock base template renders only the real args. Opt-in
-    # per config so the proven Qwen2.5 path is untouched.
+    # Render with the base model's own chat template, and export it in the
+    # GGUF, so training text and serving prompt come from the same template.
     render_tokenizer = tokenizer
     if cfg.get("restore_base_chat_template"):
         from transformers import AutoTokenizer
 
-        # Unsloth's from_pretrained patches the tokenizer's apply_chat_template
-        # to enumerate the full tool-param schema as None for Qwen3.5 — and the
-        # patch is in the METHOD, not the template string, so overwriting
-        # tokenizer.chat_template alone does not fix it (verified at the v0.3
-        # gate). Render the training text with a fresh, unpatched AutoTokenizer
-        # (clean), and also copy its template onto the model tokenizer so the
-        # exported GGUF carries the clean template for inference.
         render_tokenizer = AutoTokenizer.from_pretrained(cfg["base_model"])
         tokenizer.chat_template = render_tokenizer.chat_template
-        print("  using fresh tokenizer for clean tool-call render", file=sys.stderr)
+        print("  rendering with the base model's chat template", file=sys.stderr)
 
     # Unsloth's get_peft_model sets task_type="CAUSAL_LM" internally
     # (FastLanguageModel only supports causal LMs). Passing task_type
@@ -317,26 +342,17 @@ def main() -> int:
     # is the documented Unsloth path and keeps the dataset reproducible
     # (the rendered string is captured in the run output, not deferred
     # to a closure).
-    def _render(example: dict[str, Any]) -> dict[str, Any]:
-        text = render_tokenizer.apply_chat_template(
-            example["messages"],
-            tokenize=False,
-            add_generation_prompt=False,
+    texts = [
+        _render_text(
+            render_tokenizer,
+            r,
+            dictify_args=bool(cfg.get("restore_base_chat_template")),
+            tools_in_prompt=bool(cfg["dataset"].get("tools_in_prompt")),
         )
-        # Robust safety net for Qwen3.5: even with a "fresh" AutoTokenizer
-        # loaded after FastLanguageModel.from_pretrained, Unsloth's patches
-        # leak into apply_chat_template and the template enumerates the full
-        # tool-param schema as `None`. Strip those blocks mechanically — it's
-        # string-level, cannot be subverted by patches, and is a no-op for
-        # Qwen2.5 (whose template renders args as JSON, no <parameter=>).
-        if cfg.get("restore_base_chat_template"):
-            text = re.sub(r"<parameter=\w+>\s*None\s*</parameter>\s*", "", text)
-        return {"text": text}
-
-    dictify_args = bool(cfg.get("restore_base_chat_template"))
-    train_dataset = Dataset.from_list(
-        [_to_sft_example(r, dictify_args=dictify_args) for r in records]
-    ).map(_render, remove_columns=["messages"])
+        for r in records
+    ]
+    _check_lengths(render_tokenizer, texts, cfg["max_seq_length"])
+    train_dataset = Dataset.from_list([{"text": t} for t in texts])
 
     train_cfg = cfg["training"]
     # Note: we DO NOT set `assistant_only_loss` on SFTConfig. Unsloth's
