@@ -51,7 +51,7 @@ def main() -> int:
         kind_create_cluster(
             cluster_name,
             kubeconfig_path=kubeconfig,
-            node_image="kindest/node:v1.31.4",
+            image="kindest/node:v1.31.4",
         )
         try:
             with k8sgpt_mcp_server(kubeconfig) as mcp_url:
