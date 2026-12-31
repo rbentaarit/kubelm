@@ -1,0 +1,65 @@
+id: case-101
+profile: base
+description: |
+  Only the green Pod is Ready. The Service selects blue, where the
+  proxy exits repeatedly even though the web container keeps running.
+goal: "Why does the checkout Service in payments have no ready backends?"
+
+setup:
+  - apply_file: fixtures/checkout.yaml
+  - apply_inline: |
+      apiVersion: v1
+      kind: Pod
+      metadata:
+        name: checkout-green
+        namespace: payments
+        labels: { app: checkout, track: green }
+      spec:
+        containers:
+          - name: web
+            image: nginx:1.27-alpine
+      ---
+      apiVersion: v1
+      kind: Pod
+      metadata:
+        name: checkout-blue
+        namespace: payments
+        labels: { app: checkout, track: blue }
+      spec:
+        containers:
+          - name: web
+            image: nginx:1.27-alpine
+          - name: proxy
+            image: busybox:1.36
+            command: ["sh", "-c", "exit 23"]
+
+settle:
+  - wait_for_status:
+      kind: Pod
+      namespace: payments
+      name: checkout-green
+      condition: Ready
+      timeout: 120s
+  - wait_for_status:
+      kind: Pod
+      namespace: payments
+      name: checkout-blue
+      reason: CrashLoopBackOff
+      timeout: 120s
+
+expected:
+  reference_calls:
+    must_include:
+      - { name: get-resource, args_match: { resourceType: service, name: checkout, namespace: payments } }
+    any_of:
+      - { name: get-resource, args_match: { resourceType: pod, name: checkout-blue, namespace: payments } }
+      - { name: list-resources, args_match: { resourceType: pod } }
+      - { name: list-resources, args_match: { resourceType: pods } }
+  conclusion_rubric:
+    must_mention:
+      - blue
+      - proxy
+      - ["exit code 23", "exit code of 23", "exit code: 23", "exitCode: 23", "exitCode=23", "exit 23"]
+    semantic_intent: |
+      The Service selects blue. Its proxy exits with code 23, keeping
+      the Pod unready. The healthy green Pod is outside the selector.

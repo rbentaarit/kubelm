@@ -1,0 +1,64 @@
+id: case-102
+profile: base
+description: |
+  The selected Deployment requests zero replicas. The only Pod in
+  the namespace has an image pull error and unrelated labels.
+goal: "Why does the checkout Service in payments have no ready backends?"
+
+setup:
+  - apply_file: fixtures/checkout.yaml
+  - apply_inline: |
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: storefront
+        namespace: payments
+      spec:
+        replicas: 0
+        selector:
+          matchLabels: { app: checkout, track: blue }
+        template:
+          metadata:
+            labels: { app: checkout, track: blue }
+          spec:
+            containers:
+              - name: web
+                image: nginx:1.27-alpine
+      ---
+      apiVersion: v1
+      kind: Pod
+      metadata:
+        name: worker
+        namespace: payments
+        labels: { app: worker }
+      spec:
+        containers:
+          - name: worker
+            image: ghcr.io/kubelm/this-image-does-not-exist:v1.2.3
+
+settle:
+  - wait_for_status:
+      kind: Pod
+      namespace: payments
+      name: worker
+      reason: ImagePullBackOff
+      timeout: 120s
+
+expected:
+  reference_calls:
+    must_include:
+      - { name: get-resource, args_match: { resourceType: service, name: checkout, namespace: payments } }
+    any_of:
+      - { name: get-resource, args_match: { resourceType: deployment, name: storefront, namespace: payments } }
+      - { name: list-resources, args_match: { resourceType: deployment } }
+      - { name: list-resources, args_match: { resourceType: deployments } }
+  conclusion_rubric:
+    must_mention:
+      - storefront
+      # A bare "replicas: 0" also matches status.readyReplicas: 0.
+      - ["spec.replicas: 0", "spec.replicas=0", "replicas set to 0",
+         "scaled to 0", "scaled to zero", "scaled down to 0", "scaled down to zero",
+         "zero desired replicas", "0 desired replicas", "desired replicas: 0"]
+    semantic_intent: |
+      The storefront template matches the selector but requests zero
+      replicas. The worker's image pull failure cannot affect checkout.

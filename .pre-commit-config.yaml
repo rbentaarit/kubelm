@@ -24,6 +24,8 @@ repos:
         # Helm chart templates are Go templates, not valid YAML.
         # `helm lint` validates them instead.
         exclude: ^deploy/helm/.*/templates/.*
+        # Scenario fixtures hold several manifests per file.
+        args: [--allow-multiple-documents]
       - id: check-toml
       - id: check-merge-conflict
       - id: check-added-large-files

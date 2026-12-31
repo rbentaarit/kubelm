@@ -1,0 +1,61 @@
+id: case-103
+profile: base
+description: |
+  The ConfigMap exists. Its key ends in uri, but the selected
+  Pod requires a key ending in url for its environment variable.
+goal: "Why does the checkout Service in payments have no ready backends?"
+
+setup:
+  - apply_file: fixtures/checkout.yaml
+  - apply_inline: |
+      apiVersion: v1
+      kind: ConfigMap
+      metadata:
+        name: routing-settings
+        namespace: payments
+      data:
+        upstream_uri: "http://catalog"
+      ---
+      apiVersion: v1
+      kind: Pod
+      metadata:
+        name: checkout-blue
+        namespace: payments
+        labels: { app: checkout, track: blue }
+      spec:
+        containers:
+          - name: web
+            image: nginx:1.27-alpine
+            env:
+              - name: BACKEND
+                valueFrom:
+                  configMapKeyRef:
+                    name: routing-settings
+                    key: upstream_url
+
+settle:
+  - wait_for_status:
+      kind: Pod
+      namespace: payments
+      name: checkout-blue
+      reason: CreateContainerConfigError
+      timeout: 120s
+
+expected:
+  reference_calls:
+    must_include:
+      - { name: get-resource, args_match: { resourceType: service, name: checkout, namespace: payments } }
+    any_of:
+      - { name: get-resource, args_match: { resourceType: pod, name: checkout-blue, namespace: payments } }
+      - { name: list-resources, args_match: { resourceType: pod } }
+      - { name: list-resources, args_match: { resourceType: pods } }
+      - { name: list-events, args_match: { involvedObjectName: checkout-blue } }
+  conclusion_rubric:
+    must_mention:
+      - routing-settings
+      - upstream_url
+      - ["couldn't find key", "missing key", "missing the key", "lacks the key",
+         "does not contain the key", "does not contain key", "key upstream_url is missing"]
+    semantic_intent: |
+      The required upstream_url key is missing from the existing
+      routing-settings ConfigMap. This prevents checkout-blue from starting.

@@ -1,0 +1,11 @@
+# Local scenario validation only. Pair with --scenarios-dir eval/scenarios/challenge.
+- name: qwen2.5-7b
+  backend_url: http://127.0.0.1:11434/v1
+  model: qwen2.5:7b
+  temperature: 0.0
+  max_tokens: 2048
+- name: qwen2.5-32b
+  backend_url: http://127.0.0.1:11434/v1
+  model: qwen2.5:32b
+  temperature: 0.0
+  max_tokens: 2048
