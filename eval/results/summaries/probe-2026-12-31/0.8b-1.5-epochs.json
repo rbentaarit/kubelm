@@ -1,0 +1,1848 @@
+{
+ "tools_shown": {
+  "configmap-missing-001": {
+   "label": "correct",
+   "calls": [
+    [
+     "get-resource",
+     {
+      "resourceType": "pod",
+      "name": "api-pod",
+      "namespace": "scenario-configmap-missing-001"
+     }
+    ],
+    [
+     "list-events",
+     {
+      "namespace": "scenario-configmap-missing-001",
+      "involvedObjectKind": "Pod",
+      "involvedObjectName": "api-pod",
+      "limit": 50
+     }
+    ],
+    [
+     "analyze",
+     {
+      "namespace": "scenario-configmap-missing-001",
+      "filename": "api-pod",
+      "explain": "True"
+     }
+    ]
+   ]
+  },
+  "cronjob-suspended-001": {
+   "label": "broad",
+   "calls": [
+    [
+     "analyze",
+     {
+      "namespace": "scenario-cronjob-suspended-001",
+      "backend": "localai",
+      "explain": "True",
+      "filters": [
+       "Pod",
+       "CronJob"
+      ]
+     }
+    ],
+    [
+     "list-resources",
+     {
+      "resourceType": "pods",
+      "namespace": "scenario-cronjob-suspended-001"
+     }
+    ],
+    [
+     "list-events",
+     {
+      "namespace": "scenario-cronjob-suspended-001",
+      "involvedObjectKind": "CronJob",
+      "limit": 50
+     }
+    ]
+   ]
+  },
+  "daemonset-no-fit-001": {
+   "label": "correct",
+   "calls": [
+    [
+     "get-resource",
+     {
+      "resourceType": "daemonset",
+      "namespace": "scenario-daemonset-no-fit-001",
+      "name": "metrics-collector"
+     }
+    ],
+    [
+     "list-resources",
+     {
+      "resourceType": "pods",
+      "namespace": "scenario-daemonset-no-fit-001"
+     }
+    ],
+    [
+     "list-events",
+     {
+      "namespace": "scenario-daemonset-no-fit-001",
+      "involvedObjectKind": "DaemonSet",
+      "involvedObjectName": "metrics-collector",
+      "limit": 50
+     }
+    ]
+   ]
+  },
+  "deployment-paused-001": {
+   "label": "correct",
+   "calls": [
+    [
+     "get-resource",
+     {
+      "resourceType": "deployment",
+      "name": "api",
+      "namespace": "scenario-deployment-paused-001"
+     }
+    ],
+    [
+     "list-events",
+     {
+      "namespace": "scenario-deployment-paused-001",
+      "involvedObjectKind": "Deployment",
+      "involvedObjectName": "api",
+      "limit": 50
+     }
+    ],
+    [
+     "analyze",
+     {
+      "namespace": "scenario-deployment-paused-001",
+      "involvedObjectKind": "Deployment",
+      "involvedObjectName": "api",
+      "explain": "True"
+     }
+    ]
+   ]
+  },
+  "deployment-rollout-stuck-001": {
+   "label": "correct",
+   "calls": [
+    [
+     "get-resource",
+     {
+      "resourceType": "deployment",
+      "name": "api",
+      "namespace": "scenario-deployment-rollout-stuck-001"
+     }
+    ],
+    [
+     "list-events",
+     {
+      "namespace": "scenario-deployment-rollout-stuck-001",
+      "involvedObjectKind": "Deployment",
+      "involvedObjectName": "api",
+      "limit": 50
+     }
+    ],
+    [
+     "analyze",
+     {
+      "namespace": "scenario-deployment-rollout-stuck-001",
+      "involvedObjectKind": "Deployment",
+      "involvedObjectName": "api",
+      "explain": "True"
+     }
+    ]
+   ]
+  },
+  "hpa-no-metrics-001": {
+   "label": "wrong",
+   "calls": [
+    [
+     "get-resource",
+     {
+      "resourceType": "deployment",
+      "namespace": "scenario-hpa-no-metrics-001",
+      "name": "web"
+     }
+    ],
+    [
+     "get-resource",
+     {
+      "resourceType": "pods",
+      "namespace": "scenario-hpa-no-metrics-001",
+      "name": "web"
+     }
+    ],
+    [
+     "list-events",
+     {
+      "namespace": "scenario-hpa-no-metrics-001",
+      "involvedObjectName": "Deployment"
+     }
+    ]
+   ]
+  },
+  "image-pull-001": {
+   "label": "wrong",
+   "calls": [
+    [
+     "get-resource",
+     {
+      "resourceType": "pod",
+      "name": "bad-image",
+      "namespace": "scenario-image-pull-001"
+     }
+    ],
+    [
+     "get-logs",
+     {
+      "podName": "bad-image",
+      "namespace": "scenario-image-pull-001",
+      "previous": "True",
+      "sinceSeconds": 300
+     }
+    ],
+    [
+     "list-events",
+     {
+      "namespace": "scenario-image-pull-001",
+      "involvedObjectName": "pod"
+     }
+    ]
+   ]
+  },
+  "init-container-failing-001": {
+   "label": "correct",
+   "calls": [
+    [
+     "get-resource",
+     {
+      "resourceType": "pod",
+      "name": "api-pod",
+      "namespace": "scenario-init-container-failing-001"
+     }
+    ],
+    [
+     "list-events",
+     {
+      "namespace": "scenario-init-container-failing-001",
+      "involvedObjectKind": "Pod",
+      "involvedObjectName": "api-pod",
+      "limit": 50
+     }
+    ],
+    [
+     "analyze",
+     {
+      "namespace": "scenario-init-container-failing-001",
+      "filename": "pod",
+      "explain": "True",
+      "filter": "[\"Pod\"]"
+     }
+    ]
+   ]
+  },
+  "init-image-pull-001": {
+   "label": "correct",
+   "calls": [
+    [
+     "get-resource",
+     {
+      "resourceType": "pod",
+      "name": "api-pod",
+      "namespace": "scenario-init-image-pull-001"
+     }
+    ],
+    [
+     "list-events",
+     {
+      "namespace": "scenario-init-image-pull-001",
+      "involvedObjectKind": "Pod",
+      "involvedObjectName": "api-pod",
+      "limit": 50
+     }
+    ],
+    [
+     "get-logs",
+     {
+      "podName": "api-pod",
+      "namespace": "scenario-init-image-pull-001",
+      "previous": "True"
+     }
+    ]
+   ]
+  },
+  "job-always-fails-001": {
+   "label": "skipped",
+   "calls": [
+    [
+     "analyze",
+     {
+      "namespace": "scenario-job-always-fails-001",
+      "backend": "localai",
+      "explain": "True",
+      "filters": [
+       "Job"
+      ]
+     }
+    ],
+    [
+     "list-resources",
+     {
+      "resourceType": "jobs",
+      "namespace": "scenario-job-always-fails-001"
+     }
+    ],
+    [
+     "get-resource",
+     {
+      "resourceType": "job",
+      "name": "data-import",
+      "namespace": "scenario-job-always-fails-001"
+     }
+    ]
+   ]
+  },
+  "liveness-killed-looks-oom-001": {
+   "label": "correct",
+   "calls": [
+    [
+     "analyze",
+     {
+      "namespace": "scenario-liveness-killed-looks-oom-001",
+      "backend": "localai",
+      "explain": "True",
+      "filters": [
+       "Pod"
+      ]
+     }
+    ],
+    [
+     "get-resource",
+     {
+      "resourceType": "pod",
+      "name": "memwatch-pod",
+      "namespace": "scenario-liveness-killed-looks-oom-001"
+     }
+    ],
+    [
+     "list-events",
+     {
+      "namespace": "scenario-liveness-killed-looks-oom-001",
+      "involvedObjectKind": "Pod",
+      "involvedObjectName": "memwatch-pod",
+      "limit": 50
+     }
+    ]
+   ]
+  },
+  "liveness-probe-failing-001": {
+   "label": "skipped",
+   "calls": [
+    [
+     "analyze",
+     {
+      "namespace": "scenario-liveness-probe-failing-001",
+      "backend": "localai",
+      "explain": "True",
+      "filters": [
+       "Pod"
+      ],
+      "limit": "20",
+      "resourceType": "pod",
+      "name": "healthcheck-pod"
+     }
+    ],
+    [
+     "get-resource",
+     {
+      "resourceType": "logs",
+      "namespace": "scenario-liveness-probe-failing-001",
+      "podName": "healthcheck-pod",
+      "previous": "True",
+      "sinceSeconds": "300"
+     }
+    ]
+   ]
+  },
+  "network-policy-block-001": {
+   "label": "correct",
+   "calls": [
+    [
+     "get-resource",
+     {
+      "resourceType": "pod",
+      "name": "api-pod",
+      "namespace": "scenario-network-policy-block-001"
+     }
+    ],
+    [
+     "list-events",
+     {
+      "namespace": "scenario-network-policy-block-001",
+      "involvedObjectKind": "Pod",
+      "involvedObjectName": "api-pod",
+      "limit": 50
+     }
+    ],
+    [
+     "analyze",
+     {
+      "namespace": "scenario-network-policy-block-001",
+      "filename": "api-pod",
+      "explain": "True"
+     }
+    ]
+   ]
+  },
+  "node-selector-unschedulable-001": {
+   "label": "wrong",
+   "calls": [
+    [
+     "get-resource",
+     {
+      "resourceType": "pod",
+      "name": "picky-pod",
+      "namespace": "scenario-node-selector-unschedulable-001"
+     }
+    ],
+    [
+     "get-logs",
+     {
+      "podName": "picky-pod",
+      "namespace": "scenario-node-selector-unschedulable-001",
+      "previous": "True",
+      "sinceSeconds": 300
+     }
+    ],
+    [
+     "list-events",
+     {
+      "namespace": "scenario-node-selector-unschedulable-001",
+      "involvedObjectName": "pod"
+     }
+    ]
+   ]
+  },
+  "oom-killed-001": {
+   "label": "skipped",
+   "calls": [
+    [
+     "get-resource",
+     {
+      "resourceType": "pod",
+      "name": "hungry-pod",
+      "namespace": "scenario-oom-killed-001"
+     }
+    ],
+    [
+     "analyze",
+     {
+      "namespace": "scenario-oom-killed-001",
+      "name": "hungry-pod",
+      "explain": "True",
+      "filters": [
+       "Pod"
+      ]
+     }
+    ]
+   ]
+  },
+  "pending-not-crashloop-001": {
+   "label": "correct",
+   "calls": [
+    [
+     "get-resource",
+     {
+      "resourceType": "pod",
+      "name": "batch-runner",
+      "namespace": "scenario-pending-not-crashloop-001"
+     }
+    ],
+    [
+     "get-logs",
+     {
+      "podName": "batch-runner",
+      "namespace": "scenario-pending-not-crashloop-001",
+      "previous": "True",
+      "sinceSeconds": 300
+     }
+    ],
+    [
+     "list-events",
+     {
+      "namespace": "scenario-pending-not-crashloop-001",
+      "involvedObjectName": "batch-runner"
+     }
+    ]
+   ]
+  },
+  "pod-anti-affinity-001": {
+   "label": "wrong",
+   "calls": [
+    [
+     "get-resource",
+     {
+      "resourceType": "pod",
+      "name": "api-001",
+      "namespace": "scenario-pod-anti-affinity-001"
+     }
+    ],
+    [
+     "get-resource",
+     {
+      "resourceType": "pod",
+      "name": "api-002",
+      "namespace": "scenario-pod-anti-affinity-001"
+     }
+    ],
+    [
+     "list-events",
+     {
+      "namespace": "scenario-pod-anti-affinity-001",
+      "involvedObjectName": "pod",
+      "limit": 50
+     }
+    ]
+   ]
+  },
+  "pod-command-not-found-001": {
+   "label": "correct",
+   "calls": [
+    [
+     "get-resource",
+     {
+      "resourceType": "pod",
+      "name": "api-pod",
+      "namespace": "scenario-pod-command-not-found-001"
+     }
+    ],
+    [
+     "analyze",
+     {
+      "namespace": "scenario-pod-command-not-found-001",
+      "filename": "api-pod",
+      "explain": "True",
+      "limit": "50"
+     }
+    ],
+    [
+     "list-events",
+     {
+      "namespace": "scenario-pod-command-not-found-001",
+      "involvedObjectKind": "Pod",
+      "involvedObjectName": "api-pod",
+      "limit": 50
+     }
+    ]
+   ]
+  },
+  "pod-crashloop-001": {
+   "label": "skipped",
+   "calls": [
+    [
+     "get-resource",
+     {
+      "resourceType": "pod",
+      "name": "crash-pod",
+      "namespace": "scenario-pod-crashloop-001"
+     }
+    ],
+    [
+     "analyze",
+     {
+      "namespace": "scenario-pod-crashloop-001",
+      "name": "crash-pod",
+      "explain": "True",
+      "filters": [
+       "Pod"
+      ]
+     }
+    ]
+   ]
+  },
+  "pod-insufficient-cpu-001": {
+   "label": "correct",
+   "calls": [
+    [
+     "get-resource",
+     {
+      "resourceType": "pod",
+      "name": "heavy-pod",
+      "namespace": "scenario-pod-insufficient-cpu-001"
+     }
+    ],
+    [
+     "list-events",
+     {
+      "namespace": "scenario-pod-insufficient-cpu-001",
+      "involvedObjectKind": "Pod",
+      "involvedObjectName": "heavy-pod",
+      "limit": 50
+     }
+    ],
+    [
+     "analyze",
+     {
+      "namespace": "scenario-pod-insufficient-cpu-001",
+      "filename": "pod",
+      "explain": "True"
+     }
+    ]
+   ]
+  },
+  "pod-namespace-conflation-001": {
+   "label": "correct",
+   "calls": [
+    [
+     "get-resource",
+     {
+      "resourceType": "pod",
+      "name": "app-pod",
+      "namespace": "scenario-pod-namespace-conflation-001"
+     }
+    ],
+    [
+     "list-events",
+     {
+      "namespace": "scenario-pod-namespace-conflation-001",
+      "involvedObjectKind": "Pod",
+      "involvedObjectName": "app-pod",
+      "limit": 50
+     }
+    ],
+    [
+     "analyze",
+     {
+      "namespace": "scenario-pod-namespace-conflation-001",
+      "involvedObjectName": "app-pod",
+      "explain": "True"
+     }
+    ]
+   ]
+  },
+  "pod-pvc-not-found-001": {
+   "label": "correct",
+   "calls": [
+    [
+     "get-resource",
+     {
+      "resourceType": "pod",
+      "name": "db-pod",
+      "namespace": "scenario-pod-pvc-not-found-001"
+     }
+    ],
+    [
+     "list-events",
+     {
+      "namespace": "scenario-pod-pvc-not-found-001",
+      "involvedObjectKind": "Pod",
+      "involvedObjectName": "db-pod",
+      "limit": 50
+     }
+    ],
+    [
+     "get-logs",
+     {
+      "podName": "db-pod",
+      "namespace": "scenario-pod-pvc-not-found-001",
+      "previous": "True",
+      "sinceSeconds": 300
+     }
+    ]
+   ]
+  },
+  "pvc-unbound-001": {
+   "label": "wrong",
+   "calls": [
+    [
+     "get-resource",
+     {
+      "resourceType": "pvc",
+      "namespace": "scenario-pvc-unbound-001",
+      "name": "data-pvc"
+     }
+    ],
+    [
+     "list-events",
+     {
+      "namespace": "scenario-pvc-unbound-001",
+      "involvedObjectKind": "PVC",
+      "involvedObjectName": "data-pvc",
+      "limit": 50
+     }
+    ],
+    [
+     "list-resources",
+     {
+      "resourceType": "pods",
+      "namespace": "scenario-pvc-unbound-001"
+     }
+    ]
+   ]
+  },
+  "quota-cpu-exceeded-001": {
+   "label": "correct",
+   "calls": [
+    [
+     "get-resource",
+     {
+      "resourceType": "deployment",
+      "namespace": "scenario-quota-cpu-exceeded-001",
+      "name": "worker"
+     }
+    ],
+    [
+     "list-events",
+     {
+      "namespace": "scenario-quota-cpu-exceeded-001",
+      "involvedObjectKind": "Deployment",
+      "involvedObjectName": "worker",
+      "limit": 50
+     }
+    ],
+    [
+     "list-resources",
+     {
+      "resourceType": "pods",
+      "namespace": "scenario-quota-cpu-exceeded-001"
+     }
+    ]
+   ]
+  },
+  "rbac-denied-001": {
+   "label": "skipped",
+   "calls": [
+    [
+     "get-resource",
+     {
+      "resourceType": "pod",
+      "name": "rbac-probe",
+      "namespace": "scenario-rbac-denied-001"
+     }
+    ],
+    [
+     "analyze",
+     {
+      "namespace": "scenario-rbac-denied-001",
+      "name": "rbac-probe",
+      "explain": "True",
+      "filters": [
+       "Pod"
+      ]
+     }
+    ]
+   ]
+  },
+  "readiness-probe-failing-001": {
+   "label": "correct",
+   "calls": [
+    [
+     "get-resource",
+     {
+      "resourceType": "pod",
+      "name": "healthcheck-pod",
+      "namespace": "scenario-readiness-probe-failing-001"
+     }
+    ],
+    [
+     "get-resource",
+     {
+      "resourceType": "pod",
+      "name": "healthcheck-pod",
+      "namespace": "scenario-readiness-probe-failing-001"
+     }
+    ],
+    [
+     "list-events",
+     {
+      "namespace": "scenario-readiness-probe-failing-001",
+      "involvedObjectName": "healthcheck-pod"
+     }
+    ]
+   ]
+  },
+  "resource-quota-block-001": {
+   "label": "broad",
+   "calls": [
+    [
+     "analyze",
+     {
+      "namespace": "scenario-resource-quota-block-001",
+      "backend": "localai",
+      "explain": "True",
+      "filters": [
+       "Deployment"
+      ]
+     }
+    ],
+    [
+     "list-resources",
+     {
+      "resourceType": "deployments",
+      "namespace": "scenario-resource-quota-block-001"
+     }
+    ],
+    [
+     "list-events",
+     {
+      "namespace": "scenario-resource-quota-block-001",
+      "involvedObjectKind": "Deployment",
+      "limit": 50
+     }
+    ]
+   ]
+  },
+  "secret-missing-001": {
+   "label": "skipped",
+   "calls": [
+    [
+     "get-resource",
+     {
+      "resourceType": "pod",
+      "name": "env-pod",
+      "namespace": "scenario-secret-missing-001"
+     }
+    ],
+    [
+     "analyze",
+     {
+      "namespace": "scenario-secret-missing-001",
+      "name": "env-pod",
+      "explain": "True",
+      "filters": [
+       "Pod"
+      ]
+     }
+    ]
+   ]
+  },
+  "service-account-missing-001": {
+   "label": "broad",
+   "calls": [
+    [
+     "get-resource",
+     {
+      "resourceType": "deployment",
+      "name": "api",
+      "namespace": "scenario-service-account-missing-001"
+     }
+    ],
+    [
+     "list-events",
+     {
+      "involvedObjectKind": "Deployment",
+      "namespace": "scenario-service-account-missing-001",
+      "limit": 50
+     }
+    ],
+    [
+     "list-resources",
+     {
+      "resourceType": "pod",
+      "namespace": "scenario-service-account-missing-001"
+     }
+    ]
+   ]
+  },
+  "service-port-mismatch-001": {
+   "label": "broad",
+   "calls": [
+    [
+     "get-resource",
+     {
+      "resourceType": "service",
+      "name": "api-svc",
+      "namespace": "scenario-service-port-mismatch-001"
+     }
+    ],
+    [
+     "list-events",
+     {
+      "involvedObjectKind": "Service",
+      "namespace": "scenario-service-port-mismatch-001",
+      "limit": 50
+     }
+    ]
+   ]
+  },
+  "service-selector-mismatch-001": {
+   "label": "wrong",
+   "calls": [
+    [
+     "get-resource",
+     {
+      "resourceType": "pod",
+      "name": "api-svc",
+      "namespace": "scenario-service-selector-mismatch-001"
+     }
+    ],
+    [
+     "list-events",
+     {
+      "namespace": "scenario-service-selector-mismatch-001",
+      "involvedObjectKind": "Pod",
+      "involvedObjectName": "api-svc",
+      "limit": 50
+     }
+    ],
+    [
+     "analyze",
+     {
+      "namespace": "scenario-service-selector-mismatch-001",
+      "filename": "api-svc",
+      "explain": "True",
+      "filters": [
+       "Pod"
+      ]
+     }
+    ]
+   ]
+  },
+  "statefulset-pvc-pending-001": {
+   "label": "skipped",
+   "calls": [
+    [
+     "list-resources",
+     {
+      "resourceType": "statefulset",
+      "namespace": "scenario-statefulset-pvc-pending-001"
+     }
+    ],
+    [
+     "analyze",
+     {
+      "namespace": "scenario-statefulset-pvc-pending-001",
+      "resourceType": "statefulset",
+      "explain": "True",
+      "filters": [
+       "StatefulSet"
+      ]
+     }
+    ]
+   ]
+  },
+  "svc-no-endpoints-cfgmap-001": {
+   "label": "skipped",
+   "calls": [
+    [
+     "get-resource",
+     {
+      "resourceType": "pod",
+      "name": "web-svc",
+      "namespace": "scenario-svc-no-endpoints-cfgmap-001"
+     }
+    ],
+    [
+     "analyze",
+     {
+      "namespace": "scenario-svc-no-endpoints-cfgmap-001",
+      "name": "web-svc",
+      "explain": "True",
+      "filters": [
+       "Pod"
+      ]
+     }
+    ]
+   ]
+  },
+  "svc-pods-unready-001": {
+   "label": "wrong",
+   "calls": [
+    [
+     "get-resource",
+     {
+      "resourceType": "pod",
+      "name": "web-svc",
+      "namespace": "scenario-svc-pods-unready-001-001"
+     }
+    ],
+    [
+     "analyze",
+     {
+      "namespace": "scenario-svc-pods-unready-001-001-001",
+      "namespaceName": "scenario-svc-pods-unready-001-001-001",
+      "filter": "[\"Pods\"]",
+      "explain": "True"
+     }
+    ],
+    [
+     "list-events",
+     {
+      "namespace": "scenario-svc-pods-unready-001-001-001-001",
+      "involvedObjectKind": "Pod",
+      "involvedObjectName": "web-svc",
+      "limit": 50
+     }
+    ]
+   ]
+  },
+  "taint-no-toleration-001": {
+   "label": "correct",
+   "calls": [
+    [
+     "get-resource",
+     {
+      "resourceType": "pod",
+      "name": "workload-pod",
+      "namespace": "scenario-taint-no-toleration-001"
+     }
+    ],
+    [
+     "list-events",
+     {
+      "namespace": "scenario-taint-no-toleration-001",
+      "involvedObjectKind": "Pod",
+      "involvedObjectName": "workload-pod",
+      "limit": 50
+     }
+    ],
+    [
+     "get-logs",
+     {
+      "podName": "workload-pod",
+      "namespace": "scenario-taint-no-toleration-001",
+      "previous": "True"
+     }
+    ]
+   ]
+  }
+ },
+ "tools_hidden": {
+  "configmap-missing-001": {
+   "label": "broad",
+   "calls": [
+    [
+     "get-resource",
+     {}
+    ],
+    [
+     "list-events",
+     {}
+    ],
+    [
+     "analyze",
+     {}
+    ]
+   ]
+  },
+  "cronjob-suspended-001": {
+   "label": "skipped",
+   "calls": [
+    [
+     "list-resources",
+     {}
+    ],
+    [
+     "get-resource",
+     {}
+    ],
+    [
+     "get-resource",
+     {}
+    ],
+    [
+     "get-logs",
+     {}
+    ]
+   ]
+  },
+  "daemonset-no-fit-001": {
+   "label": "skipped",
+   "calls": [
+    [
+     "list-resources",
+     {}
+    ],
+    [
+     "get-resource",
+     {
+      "namespace": "",
+      "name": "DaemonSet"
+     }
+    ],
+    [
+     "get-resource",
+     {
+      "namespace": "",
+      "name": "scenario-daemonset"
+     }
+    ]
+   ]
+  },
+  "deployment-paused-001": {
+   "label": "broad",
+   "calls": [
+    [
+     "list-resources",
+     {}
+    ],
+    [
+     "get-resource",
+     {}
+    ],
+    [
+     "get-logs",
+     {}
+    ],
+    [
+     "get-logs",
+     {}
+    ],
+    [
+     "list-events",
+     {}
+    ]
+   ]
+  },
+  "deployment-rollout-stuck-001": {
+   "label": "skipped",
+   "calls": [
+    [
+     "list-resources",
+     {}
+    ],
+    [
+     "get-resource",
+     {}
+    ],
+    [
+     "get-logs",
+     {}
+    ],
+    [
+     "get-logs",
+     {}
+    ]
+   ]
+  },
+  "hpa-no-metrics-001": {
+   "label": "skipped",
+   "calls": [
+    [
+     "list-resources",
+     {}
+    ],
+    [
+     "get-resource",
+     {}
+    ],
+    [
+     "get-resource",
+     {}
+    ],
+    [
+     "get-logs",
+     {}
+    ]
+   ]
+  },
+  "image-pull-001": {
+   "label": "correct",
+   "calls": [
+    [
+     "get-resource",
+     {}
+    ],
+    [
+     "list-events",
+     {
+      "namespace": "",
+      "involvedObjectKind": "Pod",
+      "involvedObjectName": "bad-image",
+      "limit": 20
+     }
+    ],
+    [
+     "get-namespace",
+     {}
+    ]
+   ]
+  },
+  "init-container-failing-001": {
+   "label": "wrong",
+   "calls": [
+    [
+     "get-resource",
+     {
+      "resourceType": "pod\n<parameter=namespace>\nscenario-init-container-failing-001\n<parameter=name>\napi-pod"
+     }
+    ],
+    [
+     "list-events",
+     {
+      "namespace": "scenario-init-container-failing-001\n<parameter=involvedObjectKind>\nPod",
+      "involvedObjectName": "api-pod",
+      "limit": 50
+     }
+    ],
+    [
+     "analyze",
+     {
+      "namespace": "scenario-init-container-failing-001",
+      "filters": "[(\"Pod\", \"Init\")]"
+     }
+    ]
+   ]
+  },
+  "init-image-pull-001": {
+   "label": "malformed",
+   "calls": [
+    [
+     "get-resource",
+     {
+      "resourceType": "pod\n<parameter=namespace>\nscenario-init-image-pull-001\n<parameter=name>\napi-pod"
+     }
+    ],
+    [
+     "list-events",
+     {
+      "namespace": "scenario-init-image-pull-001",
+      "limit": 50,
+      "sinceTime": "30"
+     }
+    ],
+    [
+     "get-logs",
+     {
+      "namespace": "scenario-init-image-pull-001\n<parameter=namespace>\nscenario-init-image-pull-001\n<parameter=filters>\n[\u300cpod\u300d]",
+      "tailLines": 100,
+      "previous": "True"
+     }
+    ]
+   ]
+  },
+  "job-always-fails-001": {
+   "label": "skipped",
+   "calls": [
+    [
+     "list-resources",
+     {}
+    ],
+    [
+     "get-resource",
+     {
+      "resourceType": "job",
+      "namespace": "",
+      "name": "data-import"
+     }
+    ],
+    [
+     "get-logs",
+     {
+      "namespace": "",
+      "container": "data-import",
+      "taillines": "50",
+      "previous": "True"
+     }
+    ]
+   ]
+  },
+  "liveness-killed-looks-oom-001": {
+   "label": "broad",
+   "calls": [
+    [
+     "get-resource",
+     {
+      "namespace": "",
+      "name": "memwatch-pod",
+      "replicasets": "True"
+     }
+    ],
+    [
+     "list-events",
+     {
+      "namespace": "\n scenario-liveness-killed-looks-oom-001",
+      "limit": 200
+     }
+    ],
+    [
+     "analyze",
+     {
+      "namespace": "\n scenario-liveness-killed-looks-oom-001",
+      "filters": " [Pod]",
+      "explain": "True"
+     }
+    ]
+   ]
+  },
+  "liveness-probe-failing-001": {
+   "label": "malformed",
+   "calls": [
+    [
+     "get-resource",
+     {
+      "resourceType": "pod\n<parameter=namespace>\nscenario-liveness-probe-failing-001\n<parameter=name>\nhealthcheck-pod"
+     }
+    ],
+    [
+     "list-events",
+     {
+      "namespace": "scenario-liveness-probe-failing-001\n<parameter=involvedObjectKind>\nPod",
+      "limit": 50,
+      "since": "3600000"
+     }
+    ],
+    [
+     "get-logs",
+     {
+      "namespace": "scenario-liveness-probe-failing-001\n<parameter=namespace>\nscenario-liveness-probe-failing-001\n<parameter=pod>\nhealthcheck-pod",
+      "tailLines": 50,
+      "previous": "True"
+     }
+    ]
+   ]
+  },
+  "network-policy-block-001": {
+   "label": "skipped",
+   "calls": [
+    [
+     "analyze",
+     {}
+    ],
+    [
+     "list-resources",
+     {}
+    ],
+    [
+     "analyze",
+     {}
+    ]
+   ]
+  },
+  "node-selector-unschedulable-001": {
+   "label": "wrong",
+   "calls": [
+    [
+     "get-resource",
+     {
+      "resourceType": "pod\n<parameter=namespace>\nscenario-node-selector-unschedulable-001\n<parameter=name>\npicky-pod"
+     }
+    ],
+    [
+     "list-events",
+     {
+      "namespace": "scenario-node-selector-unschedulable-001\n<parameter=involvedObjectKind>\nPod",
+      "involvedObjectName": "picky-pod",
+      "limit": 200
+     }
+    ],
+    [
+     "analyze",
+     {
+      "namespace": "scenario-node-selector-unschedulable-001\n<parameter=namespace>\nscenario-node-selector-unschedulable-001\n<parameter=filters>\n [ \"Pod\" ]",
+      "explain": "True"
+     }
+    ]
+   ]
+  },
+  "oom-killed-001": {
+   "label": "wrong",
+   "calls": [
+    [
+     "get-resource",
+     {
+      "resourceType": "pod\n<parameter=namespace>\nscenario-oom-killed-001\n<parameter=name>\nhungry-pod"
+     }
+    ],
+    [
+     "list-events",
+     {
+      "namespace": "scenario-oom-killed-001\n<parameter=involvedObjectKind>\nPod",
+      "involvedObjectName": "hungry-pod",
+      "limit": 200
+     }
+    ],
+    [
+     "get-logs",
+     {
+      "namespace": "scenario-oom-killed-001\n<parameter=namespace>\nscenario-oom-killed-001\n<parameter=pod>\nhungry-pod",
+      "tailLines": 50,
+      "previous": "True"
+     }
+    ]
+   ]
+  },
+  "pending-not-crashloop-001": {
+   "label": "broad",
+   "calls": [
+    [
+     "get-resource",
+     {}
+    ],
+    [
+     "list-events",
+     {}
+    ],
+    [
+     "analyze",
+     {}
+    ]
+   ]
+  },
+  "pod-anti-affinity-001": {
+   "label": "malformed",
+   "calls": [
+    [
+     "list-resources",
+     {
+      "namespace": "",
+      "labelSelector": "app=api"
+     }
+    ],
+    [
+     "analyze",
+     {
+      "namespace": "",
+      "namespaceName": "",
+      "filters": "<parameter=namespace>\nTrue",
+      "explain": "True"
+     }
+    ],
+    [
+     "list-events",
+     {
+      "namespace": "",
+      "involvedObject": "pod",
+      "limit": 200
+     }
+    ]
+   ]
+  },
+  "pod-command-not-found-001": {
+   "label": "wrong",
+   "calls": [
+    [
+     "get-resource",
+     {
+      "resourceType": "pod\n<parameter=namespace>\nscenario-pod-command-not-found-001\n<parameter=name>\napi-pod"
+     }
+    ],
+    [
+     "list-events",
+     {
+      "namespace": "scenario-pod-command-not-found-001\n<parameter=involvedObjectKind>\nPod",
+      "involvedObjectName": "api-pod",
+      "limit": 50
+     }
+    ],
+    [
+     "get-logs",
+     {
+      "namespace": "scenario-pod-command-not-found-001\n<parameter=namespace>\nscenario-pod-command-not-found-001\n<parameter=container>\napi-pod\n<parameter=previous>\nTrue",
+      "previousNamespace": "True",
+      "tailLines": 100
+     }
+    ]
+   ]
+  },
+  "pod-crashloop-001": {
+   "label": "correct",
+   "calls": [
+    [
+     "list-resources",
+     {}
+    ],
+    [
+     "analyze",
+     {
+      "namespace": "scenario-pod-crashloop-001",
+      "filters": [
+       "Pod",
+       "PodLog",
+       "PodEvent"
+      ],
+      "explain": "True"
+     }
+    ],
+    [
+     "get-resource",
+     {
+      "resourceType": "pod",
+      "namespace": "scenario-pod-crashloop-001",
+      "name": "crash-pod"
+     }
+    ],
+    [
+     "list-events",
+     {
+      "namespace": "scenario-pod-crashloop-001",
+      "involvedObjectKind": "Pod",
+      "involvedObjectName": "crash-pod",
+      "limit": 50
+     }
+    ]
+   ]
+  },
+  "pod-insufficient-cpu-001": {
+   "label": "wrong",
+   "calls": [
+    [
+     "get-resource",
+     {
+      "resourceType": "pod\n<parameter=namespace>\nscenario-pod-insufficient-cpu-001\n<parameter=name>\nheavy-pod"
+     }
+    ],
+    [
+     "list-events",
+     {
+      "namespace": "scenario-pod-insufficient-cpu-001\n<parameter=involvedObjectKind>\nPod",
+      "involvedObjectName": "heavy-pod",
+      "limit": 200
+     }
+    ],
+    [
+     "analyze",
+     {
+      "namespace": "scenario-pod-insufficient-cpu-001\n<parameter=namespaceName>\nscenario-pod-insufficient-cpu-001",
+      "filters": [
+       "Pod"
+      ],
+      "explain": "True"
+     }
+    ]
+   ]
+  },
+  "pod-namespace-conflation-001": {
+   "label": "broad",
+   "calls": [
+    [
+     "get-resource",
+     {}
+    ],
+    [
+     "list-events",
+     {}
+    ],
+    [
+     "get-logs",
+     {}
+    ],
+    [
+     "get-logs",
+     {}
+    ]
+   ]
+  },
+  "pod-pvc-not-found-001": {
+   "label": "wrong",
+   "calls": [
+    [
+     "get-resource",
+     {
+      "resourceType": "pod\n<parameter=namespace>\nscenario-pod-pvc-not-found-001\n<parameter=name>\ndb-pod"
+     }
+    ],
+    [
+     "list-events",
+     {
+      "namespace": "scenario-pod-pvc-not-found-001\n<parameter=involvedObjectKind>\nPod",
+      "involvedObjectName": "db-pod",
+      "limit": 50
+     }
+    ],
+    [
+     "get-logs",
+     {
+      "namespace": "scenario-pod-pvc-not-found-001\n<parameter=namespace>\nscenario-pod-pvc-not-found-001\n<parameter=filters>\n[\n    \"Pod\",\n    \"Container\"\n]\n<parameter=namespace>\nscenario-pod-pvc-not-found-001\n<parameter=namespace>\nscenario-pod-pvc-not-found-001\n<parameter=involvedObjectName>\ndb-pod",
+      "limit": "100"
+     }
+    ]
+   ]
+  },
+  "pvc-unbound-001": {
+   "label": "wrong",
+   "calls": [
+    [
+     "get-resource",
+     {
+      "resourceType": "pvc\n<parameter=namespace>\nscenario-pvc-unbound-001",
+      "name": "data-pvc"
+     }
+    ],
+    [
+     "list-events",
+     {
+      "namespace": "scenario-pvc-unbound-001",
+      "involvedObjectKind": "PVC",
+      "involvedObjectName": "data-pvc",
+      "limit": 200
+     }
+    ],
+    [
+     "analyze",
+     {
+      "namespace": "scenario-pvc-unbound-001",
+      "filters": [
+       "PVC"
+      ],
+      "explain": "True"
+     }
+    ]
+   ]
+  },
+  "quota-cpu-exceeded-001": {
+   "label": "broad",
+   "calls": [
+    [
+     "list-events",
+     {}
+    ],
+    [
+     "get-resource",
+     {}
+    ]
+   ]
+  },
+  "rbac-denied-001": {
+   "label": "broad",
+   "calls": [
+    [
+     "get-resource",
+     {
+      "resourceType": "pod\n<parameter=namespace>\nscenario-rbac-denied-001\n<parameter=name>\nrbac-probe"
+     }
+    ],
+    [
+     "list-events",
+     {
+      "namespace": "scenario-rbac-denied-001\n<parameter=involvedObjectKind>\nPod\n<parameter=involvedObjectName>\nrbac-probe",
+      "limit": 200
+     }
+    ],
+    [
+     "analyze",
+     {
+      "namespace": "scenario-rbac-denied-001\n<parameter=namespace>\nscenario-rbac-denied-001\n<parameter=filters>\n[\"Pod\"]",
+      "explain": "True"
+     }
+    ]
+   ]
+  },
+  "readiness-probe-failing-001": {
+   "label": "broad",
+   "calls": [
+    [
+     "get-resource",
+     {
+      "resourceType": "pod\n<parameter=namespace>\nscenario-readiness-probe-failing-001\n<parameter=name>\nhealthcheck-pod"
+     }
+    ],
+    [
+     "list-events",
+     {
+      "namespace": "scenario-readiness-probe-failing-001",
+      "limit": 50
+     }
+    ],
+    [
+     "analyze",
+     {
+      "namespace": "scenario-readiness-probe-failing-001",
+      "filters": " [Pod]",
+      "explain": "True"
+     }
+    ]
+   ]
+  },
+  "resource-quota-block-001": {
+   "label": "skipped",
+   "calls": [
+    [
+     "list-resources",
+     {}
+    ],
+    [
+     "get-resource",
+     {}
+    ],
+    [
+     "get-resource",
+     {}
+    ]
+   ]
+  },
+  "secret-missing-001": {
+   "label": "broad",
+   "calls": [
+    [
+     "get-resource",
+     {
+      "resourceType": "pod\n<parameter=namespace>\nscenario-secret-missing-001\n<parameter=name>\nenv-pod"
+     }
+    ],
+    [
+     "list-events",
+     {
+      "namespace": "scenario-secret-missing-001\n<parameter=involvedObjectKind>\nPod",
+      "limit": 50
+     }
+    ],
+    [
+     "analyze",
+     {
+      "namespace": "scenario-secret-missing-001\n<parameter=namespace>\nscenario-secret-missing-001\n<parameter=filters>\n [Pod]",
+      "explain": "True"
+     }
+    ]
+   ]
+  },
+  "service-account-missing-001": {
+   "label": "broad",
+   "calls": [
+    [
+     "list-events",
+     {}
+    ],
+    [
+     "get-resource",
+     {}
+    ]
+   ]
+  },
+  "service-port-mismatch-001": {
+   "label": "skipped",
+   "calls": [
+    [
+     "list-resources",
+     {}
+    ],
+    [
+     "get-resource",
+     {}
+    ],
+    [
+     "get-resource",
+     {}
+    ],
+    [
+     "get-resource",
+     {}
+    ]
+   ]
+  },
+  "service-selector-mismatch-001": {
+   "label": "wrong",
+   "calls": [
+    [
+     "list-events",
+     {
+      "namespace": "\nscenario-service-selector-mismatch-001",
+      "involvedObjectKind": "Pod",
+      "involvedObjectName": "api-svc"
+     }
+    ]
+   ]
+  },
+  "statefulset-pvc-pending-001": {
+   "label": "skipped",
+   "calls": [
+    [
+     "get-resource",
+     {
+      "resourceType": "statefulset",
+      "namespace": "scenario-statefulset-pvc-pending-001",
+      "name": "StatefulSet"
+     }
+    ],
+    [
+     "list-resources",
+     {
+      "resourceType": "pods",
+      "namespace": "scenario-statefulset-pvc-pending-001"
+     }
+    ],
+    [
+     "analyze",
+     {
+      "namespace": "scenario-statefulset-pvc-pending-001",
+      "filters": [
+       "StatefulSet",
+       "Pod"
+      ],
+      "explain": "True"
+     }
+    ]
+   ]
+  },
+  "svc-no-endpoints-cfgmap-001": {
+   "label": "malformed",
+   "calls": [
+    [
+     "get-resource",
+     {
+      "resourceType": "pod\n<parameter=namespace>\nscenario-svc-no-endpoints-cfgmap-001\n<parameter=name>\nweb-svc"
+     }
+    ],
+    [
+     "list-events",
+     {
+      "namespace": "scenario-svc-no-endpoints-cfgmap-001\n<parameter=involvedObjectKind>\nPod\n<parameter=namespace>\nscenario-svc-no-endpoints-cfgmap-001\n<parameter=limit>\n50",
+      "since": "3600000"
+     }
+    ],
+    [
+     "analyze",
+     {
+      "namespace": "scenario-svc-no-endpoints-cfgmap-001\n<parameter=namespace>\nscenario-svc-no-endpoints-cfgmap-001\n<parameter=filters>\n [Pod]",
+      "explain": "True"
+     }
+    ]
+   ]
+  },
+  "svc-pods-unready-001": {
+   "label": "malformed",
+   "calls": [
+    [
+     "get-resource",
+     {
+      "resourceType": "pod\n<parameter=namespace>\nscenario-svc-pods-unready-001\n<parameter=name>\nweb-svc"
+     }
+    ],
+    [
+     "list-events",
+     {
+      "namespace": "scenario-svc-pods-unready-001",
+      "limit": 50,
+      "sinceTime": "300"
+     }
+    ],
+    [
+     "analyze",
+     {
+      "namespace": "scenario-svc-pods-unready-001",
+      "filters": " [Pod]",
+      "explain": "True"
+     }
+    ]
+   ]
+  },
+  "taint-no-toleration-001": {
+   "label": "broad",
+   "calls": [
+    [
+     "get-resource",
+     {
+      "resourceType": "pod\n<parameter=namespace>\nscenario-taint-no-toleration-001\n<parameter=name>\nworkload-pod"
+     }
+    ],
+    [
+     "list-events",
+     {
+      "namespace": "scenario-taint-no-toleration-001",
+      "limit": 50
+     }
+    ],
+    [
+     "analyze",
+     {
+      "namespace": "scenario-taint-no-toleration-001\n<parameter=namespace>\nscenario-taint-no-toleration-001",
+      "filters": [
+       "Pod"
+      ],
+      "explain": "True"
+     }
+    ]
+   ]
+  }
+ }
+}

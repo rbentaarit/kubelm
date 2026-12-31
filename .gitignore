@@ -245,6 +245,7 @@ charts/*.tgz
 /eval/results/*
 !/eval/results/summaries
 !/eval/results/summaries/**
+/eval/results/summaries/__pycache__/
 
 # Terraform (in case you add IaC later)
 *.tfstate

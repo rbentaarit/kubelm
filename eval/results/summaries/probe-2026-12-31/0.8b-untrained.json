@@ -1,0 +1,554 @@
+{
+ "tools_shown": {
+  "configmap-missing-001": {
+   "label": "skipped",
+   "calls": [
+    [
+     "list-resources",
+     {
+      "resourceType": "pod",
+      "namespace": "scenario-configmap-missing-001"
+     }
+    ]
+   ]
+  },
+  "cronjob-suspended-001": {
+   "label": "skipped",
+   "calls": [
+    [
+     "list-resources",
+     {
+      "resourceType": "cronjob",
+      "namespace": "scenario-cronjob-suspended-001"
+     }
+    ]
+   ]
+  },
+  "daemonset-no-fit-001": {
+   "label": "skipped",
+   "calls": [
+    [
+     "list-resources",
+     {
+      "resourceType": "daemonsets",
+      "namespace": "scenario-daemonset-no-fit-001"
+     }
+    ]
+   ]
+  },
+  "deployment-paused-001": {
+   "label": "skipped",
+   "calls": [
+    [
+     "list-resources",
+     {
+      "resourceType": "deployment",
+      "namespace": "scenario-deployment-paused-001"
+     }
+    ]
+   ]
+  },
+  "deployment-rollout-stuck-001": {
+   "label": "skipped",
+   "calls": [
+    [
+     "list-resources",
+     {
+      "resourceType": "deployment",
+      "namespace": "scenario-deployment-rollout-stuck-001"
+     }
+    ]
+   ]
+  },
+  "hpa-no-metrics-001": {
+   "label": "skipped",
+   "calls": [
+    [
+     "list-resources",
+     {
+      "resourceType": "deployment",
+      "namespace": "scenario-hpa-no-metrics-001"
+     }
+    ]
+   ]
+  },
+  "image-pull-001": {
+   "label": "skipped",
+   "calls": [
+    [
+     "list-resources",
+     {
+      "resourceType": "pods",
+      "namespace": "scenario-image-pull-001"
+     }
+    ]
+   ]
+  },
+  "init-container-failing-001": {
+   "label": "skipped",
+   "calls": [
+    [
+     "list-resources",
+     {
+      "resourceType": "pod",
+      "namespace": "scenario-init-container-failing-001"
+     }
+    ]
+   ]
+  },
+  "init-image-pull-001": {
+   "label": "skipped",
+   "calls": [
+    [
+     "list-resources",
+     {
+      "resourceType": "pod",
+      "namespace": "scenario-init-image-pull-001"
+     }
+    ]
+   ]
+  },
+  "job-always-fails-001": {
+   "label": "skipped",
+   "calls": [
+    [
+     "list-resources",
+     {
+      "resourceType": "job",
+      "namespace": "scenario-job-always-fails-001"
+     }
+    ]
+   ]
+  },
+  "liveness-killed-looks-oom-001": {
+   "label": "skipped",
+   "calls": [
+    [
+     "list-resources",
+     {
+      "resourceType": "pod",
+      "namespace": "scenario-liveness-killed-looks-oom-001"
+     }
+    ]
+   ]
+  },
+  "liveness-probe-failing-001": {
+   "label": "skipped",
+   "calls": [
+    [
+     "list-resources",
+     {
+      "resourceType": "pod",
+      "namespace": "scenario-liveness-probe-failing-001"
+     }
+    ]
+   ]
+  },
+  "network-policy-block-001": {
+   "label": "skipped",
+   "calls": [
+    [
+     "list-filters",
+     {}
+    ]
+   ]
+  },
+  "node-selector-unschedulable-001": {
+   "label": "skipped",
+   "calls": [
+    [
+     "list-resources",
+     {
+      "resourceType": "pod",
+      "namespace": "scenario-node-selector-unschedulable-001"
+     }
+    ]
+   ]
+  },
+  "oom-killed-001": {
+   "label": "skipped",
+   "calls": [
+    [
+     "list-resources",
+     {
+      "resourceType": "pod",
+      "namespace": "oom-killed-001"
+     }
+    ]
+   ]
+  },
+  "pending-not-crashloop-001": {
+   "label": "skipped",
+   "calls": [
+    [
+     "list-resources",
+     {
+      "resourceType": "deployment",
+      "namespace": "scenario-pending-not-crashloop-001"
+     }
+    ]
+   ]
+  },
+  "pod-anti-affinity-001": {
+   "label": "skipped",
+   "calls": [
+    [
+     "list-resources",
+     {
+      "resourceType": "pod",
+      "namespace": "scenario-pod-anti-affinity-001"
+     }
+    ]
+   ]
+  },
+  "pod-command-not-found-001": {
+   "label": "skipped",
+   "calls": [
+    [
+     "list-resources",
+     {
+      "resourceType": "pod",
+      "namespace": "scenario-pod-command-not-found-001"
+     }
+    ]
+   ]
+  },
+  "pod-crashloop-001": {
+   "label": "skipped",
+   "calls": [
+    [
+     "list-namespaces",
+     {}
+    ]
+   ]
+  },
+  "pod-insufficient-cpu-001": {
+   "label": "skipped",
+   "calls": [
+    [
+     "list-resources",
+     {
+      "resourceType": "pod",
+      "namespace": "scenario-pod-insufficient-cpu-001"
+     }
+    ]
+   ]
+  },
+  "pod-namespace-conflation-001": {
+   "label": "skipped",
+   "calls": [
+    [
+     "list-resources",
+     {
+      "resourceType": "pod",
+      "namespace": "scenario-pod-namespace-conflation-001"
+     }
+    ]
+   ]
+  },
+  "pod-pvc-not-found-001": {
+   "label": "skipped",
+   "calls": [
+    [
+     "list-resources",
+     {
+      "resourceType": "pod",
+      "namespace": "scenario-pod-pvc-not-found-001"
+     }
+    ]
+   ]
+  },
+  "pvc-unbound-001": {
+   "label": "skipped",
+   "calls": [
+    [
+     "list-resources",
+     {
+      "resourceType": "persistentvolumeclaims",
+      "namespace": "scenario-pvc-unbound-001"
+     }
+    ]
+   ]
+  },
+  "quota-cpu-exceeded-001": {
+   "label": "skipped",
+   "calls": [
+    [
+     "list-resources",
+     {
+      "resourceType": "deployment",
+      "namespace": "scenario-quota-cpu-exceeded-001"
+     }
+    ]
+   ]
+  },
+  "rbac-denied-001": {
+   "label": "skipped",
+   "calls": [
+    [
+     "list-resources",
+     {
+      "resourceType": "pod",
+      "namespace": "scenario-rbac-denied-001"
+     }
+    ]
+   ]
+  },
+  "readiness-probe-failing-001": {
+   "label": "skipped",
+   "calls": [
+    [
+     "list-resources",
+     {
+      "resourceType": "pods",
+      "namespace": "scenario-readiness-probe-failing-001"
+     }
+    ]
+   ]
+  },
+  "resource-quota-block-001": {
+   "label": "skipped",
+   "calls": [
+    [
+     "list-resources",
+     {
+      "resourceType": "deployment",
+      "namespace": "scenario-resource-quota-block-001"
+     }
+    ]
+   ]
+  },
+  "secret-missing-001": {
+   "label": "skipped",
+   "calls": [
+    [
+     "list-resources",
+     {
+      "resourceType": "pod",
+      "namespace": "scenario-secret-missing-001"
+     }
+    ]
+   ]
+  },
+  "service-account-missing-001": {
+   "label": "skipped",
+   "calls": [
+    [
+     "list-resources",
+     {
+      "resourceType": "deployment",
+      "namespace": "scenario-service-account-missing-001"
+     }
+    ]
+   ]
+  },
+  "service-port-mismatch-001": {
+   "label": "skipped",
+   "calls": [
+    [
+     "list-filters",
+     {}
+    ]
+   ]
+  },
+  "service-selector-mismatch-001": {
+   "label": "skipped",
+   "calls": [
+    [
+     "list-filters",
+     {}
+    ]
+   ]
+  },
+  "statefulset-pvc-pending-001": {
+   "label": "skipped",
+   "calls": [
+    [
+     "list-resources",
+     {
+      "resourceType": "statefulset",
+      "namespace": "scenario-statefulset-pvc-pending-001"
+     }
+    ]
+   ]
+  },
+  "svc-no-endpoints-cfgmap-001": {
+   "label": "skipped",
+   "calls": [
+    [
+     "list-resources",
+     {
+      "resourceType": "service",
+      "namespace": "scenario-svc-no-endpoints-cfgmap-001"
+     }
+    ]
+   ]
+  },
+  "svc-pods-unready-001": {
+   "label": "skipped",
+   "calls": [
+    [
+     "list-resources",
+     {
+      "resourceType": "service",
+      "namespace": "scenario-svc-pods-unready-001"
+     }
+    ]
+   ]
+  },
+  "taint-no-toleration-001": {
+   "label": "skipped",
+   "calls": [
+    [
+     "list-resources",
+     {
+      "resourceType": "pod",
+      "namespace": "scenario-taint-no-toleration-001"
+     }
+    ]
+   ]
+  }
+ },
+ "tools_hidden": {
+  "configmap-missing-001": {
+   "label": "skipped",
+   "calls": []
+  },
+  "cronjob-suspended-001": {
+   "label": "skipped",
+   "calls": []
+  },
+  "daemonset-no-fit-001": {
+   "label": "skipped",
+   "calls": []
+  },
+  "deployment-paused-001": {
+   "label": "skipped",
+   "calls": []
+  },
+  "deployment-rollout-stuck-001": {
+   "label": "skipped",
+   "calls": []
+  },
+  "hpa-no-metrics-001": {
+   "label": "skipped",
+   "calls": []
+  },
+  "image-pull-001": {
+   "label": "skipped",
+   "calls": []
+  },
+  "init-container-failing-001": {
+   "label": "skipped",
+   "calls": []
+  },
+  "init-image-pull-001": {
+   "label": "skipped",
+   "calls": []
+  },
+  "job-always-fails-001": {
+   "label": "skipped",
+   "calls": []
+  },
+  "liveness-killed-looks-oom-001": {
+   "label": "skipped",
+   "calls": []
+  },
+  "liveness-probe-failing-001": {
+   "label": "skipped",
+   "calls": []
+  },
+  "network-policy-block-001": {
+   "label": "skipped",
+   "calls": []
+  },
+  "node-selector-unschedulable-001": {
+   "label": "skipped",
+   "calls": []
+  },
+  "oom-killed-001": {
+   "label": "skipped",
+   "calls": []
+  },
+  "pending-not-crashloop-001": {
+   "label": "skipped",
+   "calls": []
+  },
+  "pod-anti-affinity-001": {
+   "label": "skipped",
+   "calls": []
+  },
+  "pod-command-not-found-001": {
+   "label": "skipped",
+   "calls": []
+  },
+  "pod-crashloop-001": {
+   "label": "skipped",
+   "calls": []
+  },
+  "pod-insufficient-cpu-001": {
+   "label": "skipped",
+   "calls": []
+  },
+  "pod-namespace-conflation-001": {
+   "label": "skipped",
+   "calls": []
+  },
+  "pod-pvc-not-found-001": {
+   "label": "skipped",
+   "calls": []
+  },
+  "pvc-unbound-001": {
+   "label": "skipped",
+   "calls": []
+  },
+  "quota-cpu-exceeded-001": {
+   "label": "skipped",
+   "calls": []
+  },
+  "rbac-denied-001": {
+   "label": "skipped",
+   "calls": []
+  },
+  "readiness-probe-failing-001": {
+   "label": "skipped",
+   "calls": []
+  },
+  "resource-quota-block-001": {
+   "label": "skipped",
+   "calls": []
+  },
+  "secret-missing-001": {
+   "label": "skipped",
+   "calls": []
+  },
+  "service-account-missing-001": {
+   "label": "skipped",
+   "calls": []
+  },
+  "service-port-mismatch-001": {
+   "label": "skipped",
+   "calls": []
+  },
+  "service-selector-mismatch-001": {
+   "label": "skipped",
+   "calls": []
+  },
+  "statefulset-pvc-pending-001": {
+   "label": "skipped",
+   "calls": []
+  },
+  "svc-no-endpoints-cfgmap-001": {
+   "label": "skipped",
+   "calls": []
+  },
+  "svc-pods-unready-001": {
+   "label": "skipped",
+   "calls": []
+  },
+  "taint-no-toleration-001": {
+   "label": "skipped",
+   "calls": []
+  }
+ }
+}
