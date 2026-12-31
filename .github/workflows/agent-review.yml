@@ -1,0 +1,63 @@
+name: Agent review
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize, edited, ready_for_review]
+  pull_request_review:
+    types: [submitted, edited, dismissed]
+
+permissions:
+  pull-requests: read
+
+concurrency:
+  group: agent-review-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}
+  cancel-in-progress: true
+
+jobs:
+  agent-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      # Keep the policy here. Neither app can write workflow files.
+      # No checkout, repository code, PR text or secrets from either app.
+      - name: Require the other app's approval on the current head
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: python
+        run: |
+          import json
+          import os
+          import subprocess
+          import sys
+
+          with open(os.environ["GITHUB_EVENT_PATH"]) as event:
+              pr = json.load(event)["pull_request"]
+
+          # GitHub bot account IDs, distinct from App and installation IDs.
+          agents = {"codex": 376109924, "claude": 376110004}
+          author = pr["user"]["id"]
+          for name, bot in agents.items():
+              if pr["head"]["ref"].startswith(f"agents/{name}/") and author != bot:
+                  sys.exit(f"Only kubelm-{name}[bot] may open a PR from its agent branch.")
+          if author not in agents.values():
+              sys.exit(0)
+
+          peer = "claude" if author == agents["codex"] else "codex"
+          head = pr["head"]["sha"]
+          path = f'repos/{os.environ["GITHUB_REPOSITORY"]}/pulls/{pr["number"]}/reviews?per_page=100'
+          result = subprocess.run(
+              ["gh", "api", "--paginate", "--slurp", path],
+              check=True, capture_output=True, text=True,
+          )
+          # GitHub returns chronological pages. Comments never cast or erase a vote.
+          decision = None
+          for page in json.loads(result.stdout):
+              for review in page:
+                  if (review.get("user") or {}).get("id") != agents[peer]:
+                      continue
+                  if review["state"] not in ("COMMENTED", "PENDING"):
+                      decision = review
+          if not decision or decision["state"] != "APPROVED" or decision["commit_id"] != head:
+              sys.exit(f"Waiting for kubelm-{peer}[bot] to approve {head}.")
+          print(f"kubelm-{peer}[bot] approved {head}.")

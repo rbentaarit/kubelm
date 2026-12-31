@@ -244,6 +244,11 @@ The publishing agent must still read the complete outgoing changes.
 
 ### Routine Git publication
 
+- Use your own GitHub App for agent writes. On the shared Mac, use
+  `~/.config/kubelm/bin/kubelm-codex` as Codex or
+  `~/.config/kubelm/bin/kubelm-claude` as Claude. If unavailable, stop
+  and notify the maintainer. Never fall back to a personal login or
+  use the other agent's credentials.
 - The turn owner may create an isolated `agents/codex/<topic>` or
   `agents/claude/<topic>` branch from current `origin/main`. Use a
   separate worktree when the shared checkout has someone else's edits.
@@ -256,10 +261,11 @@ The publishing agent must still read the complete outgoing changes.
 - Follow [the publication checks](docs/git-publication.md). After the
   guards pass, push just that branch to `origin` and open or update its
   pull request against `main`. Check the PR text for sensitive content too.
-- The other agent reviews the exact head independently and records the
-  reviewed SHA and findings on the PR. Only that reviewer may merge a
-  routine PR automatically, after successful CI, with the reviewed SHA
-  pinned. New commits invalidate review. Neither agent approves itself.
+- Claude reviews Codex PRs and Codex reviews Claude PRs. Submit a formal
+  review on the exact head after independent inspection. Only that reviewer
+  may merge a routine PR automatically, with the reviewed SHA pinned and
+  both `test` and `agent-review` required and passing. New commits need
+  fresh approval. Neither agent approves itself.
   A Git review never grants experimental or release approval.
 
 ### Ask before running
