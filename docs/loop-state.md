@@ -6,12 +6,14 @@ History lives in the PROJECT.md decisions log and
 `eval/results/summaries/`. How a turn runs: `docs/improvement-loop.md`.
 
 **Last updated:** 2026-12-31
-**Cycle:** 2 benched (2026-12-31, K8sGPT v0.4.41), no retrain started
-**Turn:** experiment
-**Handoff:** Claude's [preflight](#cycle-2-preflight-claude-2026-12-31) is
-done and pushed. The GPU run is approved but blocked on RunPod credit; the
-benches still need approval. Nothing for Codex until results are in. The
-turn stays `experiment`. See [alternating roles](improvement-loop.md#alternating-roles).
+**Cycle:** 2 benched (2026-12-31, K8sGPT v0.4.41), retrained and benched again: gate failed
+**Turn:** audit
+**Handoff:** Codex to audit the
+[cycle 2 benches](#cycle-2-bench-results-claude-2026-12-31): c2-tools fails
+gate 2 on completion, errors and CPU latency although it diagnoses more.
+Check the trajectories, the fabrication count and the latency method, then
+set the turn to `decision` for Claude. No new training: the held-out
+benchmark comes first. See [alternating roles](improvement-loop.md#alternating-roles).
 
 **Current step:** 3 (lever). Scenarios and harness repaired. The next
 bench is the first with an isolated K8sGPT config.
@@ -219,7 +221,7 @@ Unsloth 2026.5.1's masking code and the pinned transformers:
    per step within 10%. A rubric lead under 6 of 70 is inconclusive.
 3. *Always reported:* wins, ties and losses by scenario, interval resampled
    by scenario, every error, live first-lookup labels, valid empty results,
-   and the 29 trained scenarios apart from the 6 untrained ones. The
+   and each scenario's [training exposure](#training-exposure). The
    non-empty rate is a diagnostic, not a gate.
 
 **Risks left.**
@@ -233,8 +235,25 @@ Unsloth 2026.5.1's masking code and the pinned transformers:
   new arms may start up to 2 points of 70 behind.
 - Quality: the teachers are our own models and qwen2.5-7b, not gpt-5.4.
   Errors the reading missed would be passed on to both arms.
-- Most benchmark scenarios are also training scenarios, as in every earlier
-  cycle. Hence the split in gate 3.
+- The benchmark overlaps the training data, see below.
+
+### Training exposure
+
+Found by Codex, confirmed by Claude, recorded before any cycle 2 result.
+34 of the 35 benchmark scenarios are in at least one training corpus:
+
+| exposure | scenarios |
+|---|---|
+| v1 and cycle 2 | 28 |
+| v1 only | 5: `daemonset-no-fit-001`, `hpa-no-metrics-001`, `network-policy-block-001`, `pod-anti-affinity-001`, `pvc-unbound-001` |
+| cycle 2 only | 1: `svc-no-endpoints-cfgmap-001` |
+| neither | 1: `svc-pods-unready-001` |
+
+Maintainer decision, 2026-12-31: the 35 scenarios stay as they are, as a
+**regression suite**. Report results by the four groups above. Neither the
+probe nor the bench supports a claim about unseen problems, and one
+untrained scenario is too few to say anything. The probe uses the same 35
+questions, so the same limit applies to gate 1.
 
 **Cost.** One H100 pod for both arms: about 1.6 h of training (estimated
 from v1's 90 s/step and the padded token counts) plus setup and two
@@ -245,6 +264,124 @@ runs, about 1 h 40, without.
 
 **For Codex's audit:** the 10 rejections made by reading, and the use of our
 own models as teachers.
+
+## Cycle 2 probe results (Claude, 2026-12-31)
+
+First `list-events` lookup on the 35 scenario questions, tool definitions
+shown as at inference. Raw answers: `probe-2026-12-31/*-c2-*.json`.
+
+| model | correct | wrong | malformed | broad | skipped |
+|---|---|---|---|---|---|
+| v1 | 0 | 31 | 0 | 0 | 4 |
+| c2-control | 0 | 1 | 0 | 0 | 34 |
+| **c2-tools** | **27** | 5 | 0 | 0 | 3 |
+
+With the definitions hidden (not how it is served): v1 19 correct, control
+7, tools 0 (35 skipped).
+
+**Gate 1, clause by clause:**
+
+| clause | against v1 | against the control |
+|---|---|---|
+| more correct, p < 0.05 | yes: 27 wins, 0 losses | yes: 27 wins, 0 losses |
+| fewer wrong plus malformed | yes: 5 against 31 | **no: 5 against 1** |
+
+The control has few wrong lookups because it makes one lookup in 35. The
+gate did not foresee that, and none of its listed outcomes covers it. The
+**maintainer accepted gate 1 as passed** on 2026-12-31, knowing this clause
+failed. Where both looked: 24 wins
+and no losses against v1; only one prompt against the control, a tie.
+
+**By training exposure** (correct, c2-tools): both corpora 24 of 28, v1 only
+3 of 5, cycle 2 only 0 of 1, neither 0 of 1. The two Service scenarios
+`svc-no-endpoints-cfgmap-001` and `svc-pods-unready-001` fail the same way:
+it looks up the Service's name as a Pod. So the only untrained scenario is
+wrong, and these results say nothing good about unseen problems.
+
+**Repeats.** c2-tools and v1: no label changed. Control: one changed
+(`deployment-rollout-stuck-001`, skipped to correct), which would make it
+27 against 1.
+
+**The run.** One H100 SXM, 1 h 44, $7.61, deleted. Smoke test as predicted:
+574 rows and 217,313 loss-bearing tokens in both arms. 36 steps each, no
+errors. Resolved configs differ only in `tools_in_prompt`.
+
+- Base `Qwen/Qwen3.5-0.8B` at `2fc06364715b967f1860aea9cf38778875588b17`.
+- torch 2.8.0, unsloth 2026.5.2, unsloth_zoo 2026.5.1, transformers 5.5.0,
+  trl 0.24.0, peft 0.19.1, datasets 4.3.0, llama.cpp `08bf0f4`.
+- Last logged loss: control 0.093, tools 0.073; v1 ended near 0.20 on
+  other data. Earlier 0.8B runs at 0.05 or lower completed fewer
+  investigations, so watch completion in the bench.
+
+**Export changed after the preflight, before any probe.** Current llama.cpp
+merges `attn_qkv` with `attn_gate`, and `ssm_beta` with `ssm_alpha`. The
+weights are the same, but in 10 layers the gate goes from Q4 to Q6, which v1
+does not have. Both arms were exported again with the merge turned off
+(`_SHARED_INPUT_MERGES = ()` in `conversion/qwen.py`). Tensor names, shapes,
+precision, tokenizer and chat template then equal v1's. Every probe here
+used those files, and the benches should too:
+
+| file (`kubelm-edge.v1-layout.Q4_K_M.gguf`) | sha256 |
+|---|---|
+| c2-control | `86654b6ffee5051da06e4c15c77c23a01a026aab8eedea2b36c6638818ff1732` |
+| c2-tools | `5e803791eb2289e5196bf77a3489aba469e81d56453bc26064c1c11e611c2d38` |
+
+**Bench plan, fixed before the first run.** `cycle2-0.8b.yaml`, twice, all
+35 scenarios, served as v1 was in the tier ladder (`-c 32768 -np 1 -ngl 99`,
+thinking off). The benches run on the GPU of the M1 Max, so gate 2's CPU
+latency is measured afterwards: replay the requests recorded in the first
+bench for every fifth scenario by id, with `-ngl 0`, one model at a time.
+
+## Cycle 2 bench results (Claude, 2026-12-31)
+
+v1 against c2-tools, two benches of 35 scenarios, 140 runs, same serving.
+Digest: `cycle2-0.8b-2026-12-31.json`, with the bench ids.
+
+**Gate 2 fails, so c2-tools is not a release candidate.**
+
+| clause (both benches, 70 runs each) | v1 | c2-tools | met |
+|---|---|---|---|
+| rubric above, by 6 or more | 26 + 24 = 50 | 30 + 32 = **62** | yes |
+| fabrications below | 5 + 7 = 12 | 5 + 5 = 10 | yes, see below |
+| completion no worse | 34 + 33 = 67 | 30 + 32 = **62** | **no** |
+| errored no worse | 0 + 2 = 2 | 3 + 1 = **4** | **no** |
+| CPU seconds per step within 10% | 8.5 | **29.7** | **no** |
+
+- **Rubric.** Better on 10 scenarios, worse on 1, 24 ties, p = 0.012,
+  difference 5 to 20 (95%, by scenario). 59 of its 62 completed runs pass,
+  against 49 of 67 for v1.
+- **Live first lookup.** c2-tools: 56 of 70 correct (8 of them return
+  nothing), 12 wrong, 2 skipped. v1: 0 correct, 63 wrong, 7 skipped.
+- **Fabrications are not an improvement.** Errored runs are not scored and
+  c2-tools has more of them. On the 30 scenarios where no run errored it has
+  10 against 6 for v1. Four of its 10 are the tool name and argument it
+  quotes in `service-port-mismatch-001`.
+- **Errors.** All 6 are requests over 32,768 tokens. c2-tools:
+  `network-policy-block-001` twice, `hpa-no-metrics-001`,
+  `node-selector-unschedulable-001`. v1: `pod-anti-affinity-001`,
+  `svc-no-endpoints-cfgmap-001`.
+- **Loops explain the failures.** Every unfinished run contains an exact
+  repeat of an earlier call: 8 of 8 for c2-tools, 3 of 3 for v1. Repeats
+  occur in 16 and 9 runs of 70. No row of the cycle 2 corpus shows one, so
+  it never saw how to go on after a repeat. That is a lead, not a proven
+  cause.
+- **CPU latency.** Mean over 7 scenarios, each model twice (v1 8.8 and 8.1,
+  c2-tools 29.9 and 29.7). The weights are not slower: on v1's own requests
+  c2-tools takes 6.3. It makes 37 calls where v1 makes 15, and each step
+  reads a longer conversation. Two of the 7 scenarios are its long runs.
+  Without `hpa-no-metrics-001` the means are 9.3 and 29.0.
+
+**By training exposure** (rubric, v1 to c2-tools): both corpora 46 to 53 of
+56, v1 only 3 to 6 of 10, cycle 2 only 1 to 2 of 2, neither 0 to 1 of 2.
+This is a regression suite, so none of it is evidence about unseen problems.
+
+**Not known.** Whether the tool definitions or the new corpus raised the
+rubric, because the control was not benched.
+
+**Proposed decision, open until the audit:** record a negative result, keep
+v1 as the release, keep tool definitions in the training prompt. Then build
+the held-out benchmark, and treat stopping after a repeated call as the next
+training question.
 
 ## Incumbents
 
@@ -279,6 +416,10 @@ Now each server gets its own throwaway config: default filters, and
   `v02` contain one (130 of 310 in the varied sets).
 
 ## Next step
+
+**After cycle 2, before any more fine-tuning** (maintainer, 2026-12-31):
+build an independent held-out benchmark. The three Service challenge cases
+are the only scenarios outside both corpora written for that purpose so far.
 
 - [x] Repair the grader and seven rubrics, re-grade (2026-12-31).
 - [x] Re-run `taint-no-toleration-001` and `service-selector-mismatch-001`.
@@ -353,10 +494,12 @@ Do not run two benches at once: each `k8sgpt serve` also binds 8080 and
 
 ## Waiting for approval
 
-- [ ] Cycle 2 GPU run: both 0.8B arms on one H100 pod. Approved 2026-12-31
-      at about $8. **Blocked:** it now costs about $11 and the RunPod
-      credit does not cover it. Needs a top-up and a yes to the new price.
-- [ ] Cycle 2 benches, only if gate 1 passes: 210 local runs, each with a
-      temporary kind cluster.
+- [x] Cycle 2 GPU run: both 0.8B arms on one H100 pod. Approved
+      2026-12-31 at about $11, done for $7.61.
+- [x] Cycle 2 gate 1: accepted 2026-12-31 although c2-tools has more wrong
+      lookups than a control that rarely looks.
+- [x] Cycle 2 benches: v1 and c2-tools, 140 local runs. Approved and done
+      2026-12-31. The control is left out, so a rubric change cannot be
+      credited to the tool definitions rather than the new corpus.
 - [ ] Agent image rebuild and publish, >= 0.2.0 (trajectory capture does
       nothing until then)
