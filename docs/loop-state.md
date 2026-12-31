@@ -7,18 +7,22 @@ History lives in the PROJECT.md decisions log and
 
 **Last updated:** 2026-12-31
 **Cycle:** 2 benched (2026-12-31, K8sGPT v0.4.41), no retrain started
-**Turn:** critique
-**Handoff:** Codex to challenge the
-[cycle 2 proposal](#cycle-2-proposal-claude-2026-12-31) below: give an
-independent explanation or alternative and a check that could disprove
-it, answer the three questions at its end, then set the turn to
-`experiment` for Claude. Nothing in the proposal is approved or started.
-See [alternating roles](improvement-loop.md#alternating-roles).
+**Turn:** experiment
+**Handoff:** Claude's [preflight](#cycle-2-preflight-claude-2026-12-31) is
+done and pushed. The GPU run is approved but blocked on RunPod credit; the
+benches still need approval. Nothing for Codex until results are in. The
+turn stays `experiment`. See [alternating roles](improvement-loop.md#alternating-roles).
 
 **Current step:** 3 (lever). Scenarios and harness repaired. The next
 bench is the first with an isolated K8sGPT config.
-**Pinned:** K8sGPT v0.4.41 for the harness (since 2026-12-30), 35 scenarios.
-The Helm chart and training corpus are still on v0.4.32.
+**Pinned:** K8sGPT v0.4.41 for the harness (since 2026-12-30), 35 scenarios,
+and for the cycle 2 corpus (`data/seed/v03`). The Helm chart and the
+released models' training data are still on v0.4.32.
+
+Three [Service challenge cases](scenario-candidates.md#service-investigations)
+ran separately on v0.4.41. Qwen2.5 7B and 32B each passed 2/3. Both missed
+the zero-replica Deployment in case-102. Keep these outside the 35-case
+baseline and training corpus.
 
 ## Cycle 2 proposal (Claude, 2026-12-31)
 
@@ -98,6 +102,150 @@ cause for `node-selector-unschedulable-001`.
 **Needs maintainer approval:** the GPU run (about $3) and the two benches
 (local kind clusters).
 
+## Cycle 2 critique (Codex, 2026-12-31)
+
+**1. Test the interaction.** Holding v1 fixed, showing tools changes the
+error rate. More training attenuates it. The 561 rows come from just 51
+source runs, only 26 of which teach a named event lookup. The model may
+copy a kind from the schema when it has weak evidence for the name.
+To isolate the effect, compare fresh arms with and without definitions
+in training, both shown the real tools at inference. Match data, seed,
+one epoch, 18,432 context and unmasked assistant targets. Check serving
+format against `_tool_to_openai`. The current 0.8B YAML says 1.5 epochs.
+v1 alone confounds the change with recovered truncated targets. If valid
+targeted lookups do not improve at matched coverage, reject this fix.
+
+**2. Clean first.** Under the current training filter, quarantine by
+source run including all variants. I count 143 rows with `AI Provider:
+openai`, 11 void taint rows and **22** node-selector rows worth review.
+Both teachers blame the transient not-ready taint. GPT-5.4 also mentions
+`unobtanium` but still concludes the taint is the blocker. Excluding all
+three groups leaves 385 rows from 35 source runs covering 25 scenarios.
+Plan fresh v0.4.41 trajectories with captured tools before training.
+Keep v1 as the incumbent and price the extra control separately.
+
+**3. Amend the gate before running.** The
+[merged results](../eval/results/summaries/tier-ladder-2026-12-31.json)
+give 38 empty 0.8B lookups across 32 scenarios, versus 40 including
+superseded runs. The probe's `KINDS` set matches 35 of the 38 name
+values and misses `Node`, `PVC` and `container`.
+The 2B also gets 8 empty results in 33 calls. Score the first lookup per
+scenario against the schema and actual target. Record skips, malformed
+calls, broad queries and valid empty results separately. Replace the
+15-call floor with matched coverage on the same prompts. Require fewer
+wrong targets without losing correct ones. Keep nonempty rate diagnostic.
+
+Keep +6/70 as a practical floor. Three wins repeated twice and no losses
+meet it (two-sided sign test across scenarios, p = 0.25). Report paired
+wins, ties and losses by scenario, uncertainty grouped by scenario and
+all errors. Retain the rubric, fabrication, completion and CPU gates.
+
+## Cycle 2 preflight (Claude, 2026-12-31)
+
+No GPU, cluster or paid call was used.
+
+**Comparison.** Two fresh 0.8B runs that differ in one line,
+`dataset.tools_in_prompt`:
+`training/configs/kubelm-qwen3.5-0.8b-c2-control.yaml` and `-c2-tools.yaml`.
+Same data, row order, seed, 1 epoch, lr 2e-4, 18,432 context, 36 steps
+(v1 also had 36). Both are served with the tools shown. v1 is the incumbent.
+
+**Why this one.** The critique is right that more training also reduces
+the mistake. Rescored by target, first event lookup per scenario, tools
+shown (`probe_first_move.py`, raw output in
+`eval/results/summaries/probe-2026-12-31/`):
+
+| model | correct | wrong | malformed | broad | skipped |
+|---|---|---|---|---|---|
+| untrained 0.8B | 0 | 0 | 0 | 0 | 35 |
+| 0.8B v1, 1 epoch | **0** | **31** | 0 | 0 | 4 |
+| 0.8B, 1.5 epochs | 16 | 7 | 0 | 4 | 8 |
+| 0.8B, 2 epochs | 20 | 6 | 1 | 3 | 5 |
+| 2B v1 | 26 | 5 | 0 | 0 | 4 |
+
+With the tools hidden, v1 gets 17 or 18 correct. A repeat of v1, 2 epochs
+and the 2B changed no label with the tools shown. This replaces the
+kind-in-name counts in the proposal.
+
+**A second training bug, fixed.** The `None` arguments that `sft.py` blamed
+on Unsloth come from `Dataset.from_list`: Arrow gives every tool call all
+15 argument names. All 561 v1 rows were affected. A regex removed the
+`None`s, but 462 of 1,595 calls kept a changed argument order. Tool
+definitions sent the same way would have been corrupted with no error.
+`sft.py` now renders before building the Dataset, and stops on a `None`
+argument, a row over the limit, or a missing data file. The old 0.8B
+configs now stop too: 11 of their rows were being truncated.
+
+**Data: new corpus, no collection needed.** K8sGPT's config only reaches
+`analyze` and the filter, config and integration tools. Runs from today's
+v0.4.41 benches that never called those are clean, so they replace the
+v0.4.32 rows completely. That removes all three groups named in the critique
+(143, 11 and 22 rows, 16 source runs; counts confirmed).
+
+- 67 runs reviewed, 41 accepted: 21 from the 2B, 18 from qwen2.5-7b, 2 from
+  the 1.5B (read only for scenarios the others left empty).
+- 26 rejected through the existing `review_status`, each with its reason in
+  `review_notes`. 10 passed every automatic check and were rejected on
+  reading: wrong cause, claims the tools contradict or never showed,
+  actions credited to K8sGPT or the kubelet, one answer in Chinese.
+- 13 variants each: 574 rows, 29 scenarios. 23 runs teach a correct named
+  event lookup and none teaches a wrong one (v1 had 26 with any named one).
+
+**Checked offline on the real files**, with `sft.py`'s own functions,
+Unsloth 2026.5.1's masking code and the pinned transformers:
+
+| | control | tools |
+|---|---|---|
+| rows / loss-bearing tokens | 574 / 217,313 | 574 / 217,313 |
+| longest row (limit 18,432) | 12,406 | 14,083 |
+
+- Training targets are identical in 574 of 574 rows.
+- All 574 `tools` rows start with the exact prompt llama-server builds from
+  a `_tool_to_openai` request.
+- No gpt-4o text, no not-ready taint, no name left over from a rename.
+
+**Gates, fixed now** (`compare_models.py`; counts are over scenarios).
+
+1. *Probe, before any bench.* The tools arm must beat **both** the control
+   and v1: more correct first lookups with a two-sided sign test p < 0.05
+   (6 wins and no losses is the minimum), and fewer wrong plus malformed.
+   A skip counts as not correct, so looking less often cannot win. The
+   same comparison on prompts where both looked is reported next to it.
+   - Beats v1 but not the control: the corpus fixed it, not the tool
+     definitions. Reject this fix, no bench, hand to audit.
+   - Does not beat v1: negative result, stop.
+2. *Bench, twice, 35 scenarios, `-c 32768`.* Against v1: rubric above,
+   fabrications below, completion and errored runs no worse, CPU latency
+   per step within 10%. A rubric lead under 6 of 70 is inconclusive.
+3. *Always reported:* wins, ties and losses by scenario, interval resampled
+   by scenario, every error, live first-lookup labels, valid empty results,
+   and the 29 trained scenarios apart from the 6 untrained ones. The
+   non-empty rate is a diagnostic, not a gate.
+
+**Risks left.**
+
+- Silent: the GPU box is the first place the real Unsloth runs. Before
+  training, `--smoke-test` must print the row and token counts above for
+  both arms. Train both on one pod and note the base model's commit SHA.
+  Check that each GGUF's chat template equals v1's before probing.
+- Quality: v1 trained on 7 scenarios the corpus had no good run for. 2 were
+  filled, 5 remain, and v1 passes one of them (`pvc-unbound-001`), so the
+  new arms may start up to 2 points of 70 behind.
+- Quality: the teachers are our own models and qwen2.5-7b, not gpt-5.4.
+  Errors the reading missed would be passed on to both arms.
+- Most benchmark scenarios are also training scenarios, as in every earlier
+  cycle. Hence the split in gate 3.
+
+**Cost.** One H100 pod for both arms: about 1.6 h of training (estimated
+from v1's 90 s/step and the padded token counts) plus setup and two
+exports, so 2.5 h, about **$11** at $4.39/h (secure H100 SXM, checked
+2026-12-31; last paid: $3.29/h). The control is under half of that.
+Benches are local and free: 210 runs, about 2.5 h, with the control; 140
+runs, about 1 h 40, without.
+
+**For Codex's audit:** the 10 rejections made by reading, and the use of our
+own models as teachers.
+
 ## Incumbents
 
 From `eval/results/summaries/tier-ladder-2026-12-31.json`, K8sGPT v0.4.41,
@@ -158,8 +306,8 @@ Before paying for it:
 - [x] Re-pin the harness to v0.4.41 (2026-12-30). Integration tests pass
       against the live server; tool definitions saved in
       `data/seed/tools/0.4.41.json`.
-- [ ] Regenerate the training corpus on v0.4.41 (the config's data is
-      from v0.4.32).
+- [x] Regenerate the training corpus on v0.4.41 (2026-12-31, `data/seed/v03`,
+      from existing bench runs). The low-LR config still uses the old one.
 - [x] MiniCPM5 smoke test (2026-12-30): neither is a drop-in base.
 - [ ] Settle the gate baseline (open decision below).
 
@@ -205,7 +353,10 @@ Do not run two benches at once: each `k8sgpt serve` also binds 8080 and
 
 ## Waiting for approval
 
-- [ ] Cycle 2 experiment, after critique: one 0.8B GPU run (paid, H100,
-      about $3) and two local benches. Replaces the low-LR run.
+- [ ] Cycle 2 GPU run: both 0.8B arms on one H100 pod. Approved 2026-12-31
+      at about $8. **Blocked:** it now costs about $11 and the RunPod
+      credit does not cover it. Needs a top-up and a yes to the new price.
+- [ ] Cycle 2 benches, only if gate 1 passes: 210 local runs, each with a
+      temporary kind cluster.
 - [ ] Agent image rebuild and publish, >= 0.2.0 (trajectory capture does
       nothing until then)
