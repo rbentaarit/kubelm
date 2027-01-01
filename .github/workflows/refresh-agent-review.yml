@@ -1,0 +1,64 @@
+name: Refresh agent review
+
+on:
+  pull_request_review:
+    types: [submitted, dismissed]
+
+permissions:
+  actions: write
+
+jobs:
+  refresh-agent-review:
+    # Only peer votes on same-repository PRs can request a rerun.
+    if: >-
+      github.event.pull_request.base.ref == 'main' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.review.state != 'commented' &&
+      ((github.event.pull_request.user.id == 376109924 && github.event.review.user.id == 376110004) ||
+       (github.event.pull_request.user.id == 376110004 && github.event.review.user.id == 376109924))
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    concurrency:
+      group: refresh-agent-review-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}
+      cancel-in-progress: false
+    steps:
+      # No checkout. Never execute PR content or select a workflow from it.
+      - name: Rerun the current pull request's read-only approval check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: python
+        run: |
+          import json
+          import os
+          import subprocess
+          import time
+
+          with open(os.environ["GITHUB_EVENT_PATH"]) as event:
+              pr = json.load(event)["pull_request"]
+          repo = os.environ["GITHUB_REPOSITORY"]
+          sha = pr["head"]["sha"]
+          runs = f"repos/{repo}/actions/runs"
+          path = f"{runs}?event=pull_request&head_sha={sha}&per_page=100"
+
+          # An early vote may arrive before the initial check has finished.
+          for _ in range(30):
+              result = subprocess.run(
+                  ["gh", "api", "--paginate", "--slurp", path],
+                  check=True, capture_output=True, text=True,
+              )
+              matches = (
+                  r for page in json.loads(result.stdout) for r in page["workflow_runs"]
+                  if r["path"] == ".github/workflows/agent-review.yml"
+                  and r["event"] == "pull_request" and r["head_sha"] == sha
+                  and (r["head_repository"] or {}).get("full_name") == repo
+                  and any(p["number"] == pr["number"] for p in r["pull_requests"])
+              )
+              run = max(matches, key=lambda r: r["id"], default=None)
+              if run and run["status"] == "completed":
+                  subprocess.run(
+                      ["gh", "api", "--method", "POST", f'{runs}/{run["id"]}/rerun'], check=True
+                  )
+                  break
+              time.sleep(5)
+          else:
+              raise SystemExit(f"No completed agent-review run for PR #{pr['number']} at {sha}.")
