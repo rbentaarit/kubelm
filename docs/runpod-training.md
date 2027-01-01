@@ -22,8 +22,14 @@ costs money: get explicit approval first**, and preflight per AGENTS.md
   causal-conv1d`.
 - **Check the balance first** (`runpodctl user`, `clientBalance`).
   "Exited by Runpod" mid-run means the credit ran out.
-- **Set `--terminate-after` generously at creation.** It cannot be
-  extended later, and a stopped pod often cannot restart.
+- **There is no auto-terminate any more.** runpodctl 3.2.0 dropped
+  `--terminate-after`, and the pod's own runpodctl (1.14.15) was refused
+  with "Unauthorized" when tried on 2026-12-31. Start the timer in step 2
+  on your own machine and keep it awake. A stopped pod often cannot
+  restart, so delete, don't stop.
+- **llama.cpp is not pinned, and its Qwen3.5 layout changed.** Before
+  comparing a new GGUF with an older one, check that tensor names and
+  precision match. See the cycle 2 probe results in `loop-state.md`.
 
 ## Steps
 
@@ -36,16 +42,14 @@ git fetch origin && git cat-file -e origin/main:training/configs/<config>.yaml
 runpodctl template list --type official
 runpodctl gpu list
 
-# 2. Create the pod. If TERM_AT is empty the pod has NO auto-terminate.
-#    macOS date: use separate flags (-v+3H -v+30M), not -v+3H30M.
-TERM_AT=$(date -u -v+4H +%Y-%m-%dT%H:%M:%SZ); echo "$TERM_AT"
+# 2. Create the pod, then start the shutoff timer in another terminal.
 runpodctl pod create \
   --name <run-name> \
   --template-id runpod-torch-v280 \
   --gpu-id "<gpu id from step 1>" \
-  --container-disk-in-gb 60 --volume-in-gb 20 \
-  --cloud-type SECURE \
-  --terminate-after "$TERM_AT"
+  --container-disk-in-gb 80 --volume-in-gb 40 \
+  --cloud-type SECURE --wait
+#    caffeinate -i sleep 16200; runpodctl pod delete <pod-id>   # 4.5 h, macOS
 runpodctl pod list          # note the pod id
 PID=<pod-id>
 
@@ -62,7 +66,10 @@ pod "cd /workspace && git clone -q https://github.com/rbentaarit/kubelm.git && c
 pod "cd /workspace/kubelm && sed -i -e 's|^BASE_MODEL=.*|BASE_MODEL=\"<hf-base-model>\"|' \
   -e 's|kubelm-edge-v0\.yaml|<config>.yaml|g' training/runpod_setup.sh"
 
-# 6. Setup. GH_TOKEN is a dummy because the clone is done.
+# 6. Setup. GH_TOKEN is a dummy because the clone is done. The Qwen bases
+#    are public: to keep your HF token off the pod, delete the
+#    `hf auth login` line, change `export GH_TOKEN HF_TOKEN` to
+#    `unset HF_TOKEN`, and pass a dummy.
 pod "cd /workspace/kubelm && GH_TOKEN=x HF_TOKEN=$HF_TOKEN nohup bash training/runpod_setup.sh > /workspace/setup.log 2>&1 &"
 pod "grep -aE 'bootstrap complete|smoke-test:|Traceback' /workspace/setup.log"   # want: smoke-test: PASS
 
@@ -104,6 +111,8 @@ Watch for failure as well as progress:
 
 ## Several configs on one pod
 
-Run train and finalize for each config in sequence from one `nohup`
-script, printing a marker line after each phase. llama.cpp is built only
-once. Copy each GGUF before the next run if output directories are shared.
+Train every config first, then finalize them all, from one `nohup` script
+that prints a marker line after each phase. Finalizing installs
+llama.cpp's requirements into the system Python, which can replace the
+torch that training uses. llama.cpp is built only once. Give each run its
+own output directory.
